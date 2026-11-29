@@ -736,6 +736,7 @@ footer.site{padding-top:44px}
       <a href="#uyelik">Üyelik</a>
       <a href="#yonetim">Yönetim</a>
       <a href="#haberler">Haberler</a>
+      <a href="/blog/">Blog</a>
       <a href="#iletisim">İletişim</a>
       <a class="nav-extra nav-cta" href="#basvuru">Misafir Olarak Katıl</a>
       <a class="nav-extra nav-login" href="https://anitteperotaract.org/uye/">Üye Girişi</a>
@@ -1032,6 +1033,31 @@ footer.site{padding-top:44px}
     </div>
   </section>
 
+  <!-- BLOG:START (docs/blog/build.mjs üretir; elle düzenleme) -->
+  <section class="band alt" id="blog">
+    <style>
+      #blog .bl-cards{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+      #blog .bl-cards a{display:flex;flex-direction:column;gap:10px;height:100%;padding:24px;border-radius:22px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+      #blog .bl-cards a:hover{transform:translateY(-3px);box-shadow:0 14px 34px -18px rgba(80,0,35,.35)}
+      #blog .bl-cards h3{font-size:1.15rem;line-height:1.3;margin:0}
+      #blog .bl-cards p{margin:0;color:var(--muted);font-size:.95rem}
+      #blog .bl-cards .more{margin-top:auto;font-weight:700;color:var(--cran-deep);font-size:.92rem}
+      #blog .src-chip{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);border-radius:999px;padding:4px 11px}
+      #blog .src-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+      #blog .bl-all{margin:24px 0 0}
+      @media (max-width:860px){#blog .bl-cards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80vw;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}#blog .bl-cards li{scroll-snap-align:start}}
+    </style>
+    <div class="wrap">
+      <div class="sec-head rv">
+        <span class="kicker">Blog</span>
+        <h2>Rotary ve Rotaract’tan yazılar</h2>
+      </div>
+      <ul class="bl-cards"><li><a href="/blog/rotary-nin-hikayesi.html"><span class="src-chip" style="--c:#17458F">Rotary International</span><h3>Bir avukatın fikri, dünyaya yayılan bir ağ: Rotary’nin hikâyesi</h3><p>Chicago’da 1905’te bir avukatın fikriyle başlayan buluşma, bugün 1,4 milyon üyesi olan küresel bir hizmet ağına dönüştü.</p><span class="more">Devamını oku →</span></a></li><li><a href="/blog/dort-yonlu-ozdenetim.html"><span class="src-chip" style="--c:#0067C8">My Rotary</span><h3>Dört Yönlü Özdenetim: dört soruluk bir etik pusula</h3><p>Yüzden fazla dile çevrilen ve kulüp toplantılarında hep birlikte okunan dört soru: Doğru mu? Adil mi?</p><span class="more">Devamını oku →</span></a></li><li><a href="/blog/anittepe-rotaract-ta-30-yil.html"><span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span><h3>Anıttepe Rotaract’ta 30 yıl, 611 toplantı</h3><p>Kasım 1996’dan bugüne: kuruluşumuz, geleneklerimiz ve 30. yaşımızı kutladığımız 611. toplantımız.</p><span class="more">Devamını oku →</span></a></li></ul>
+      <p class="bl-all"><a class="btn btn-line" href="/blog/">Tüm yazılar →</a></p>
+    </div>
+  </section>
+  <!-- BLOG:END -->
+
   <!-- FAMILY -->
   <section class="band alt">
     <div class="wrap">
@@ -1135,7 +1161,7 @@ footer.site{padding-top:44px}
         <p class="foot-meet"><b>İki haftada bir perşembe, 19.30</b><span>Hybrid Hub, Ankara</span></p>
         <ul class="foot-social" aria-label="Sosyal medya"><li><a href="https://www.instagram.com/anitteperotaract/" target="_blank" rel="noopener" aria-label="Instagram (yeni sekmede açılır)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg></a></li><li><a href="https://www.linkedin.com/company/anittepe-rotaract/" target="_blank" rel="noopener" aria-label="LinkedIn (yeni sekmede açılır)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4v11H3v-11Zm6.5 0h3.8v1.5h.06c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.77 2.5 4.77 5.75v5.7h-4v-5.05c0-1.2-.02-2.75-1.75-2.75-1.75 0-2.02 1.3-2.02 2.66v5.14h-4V9.75Z"/></svg></a></li><li><a href="https://www.facebook.com/AnittepeRotaractKulubu/" target="_blank" rel="noopener" aria-label="Facebook (yeni sekmede açılır)"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.87.25-1.46 1.5-1.46H16.6V4.46A21 21 0 0 0 14.3 4.3c-2.3 0-3.8 1.4-3.8 3.95v2.25H8v3h2.5V21h3Z"/></svg></a></li></ul>
       </div>
-      <nav aria-label="Kulüp"><h2>Kulüp</h2><ul><li><a href="#hikaye">30 yıl</a></li><li><a href="#yonetim">Yönetim</a></li><li><a href="#belgeler">Belgeler</a></li><li><a href="https://anitteperotaract.org/uye/">Üye paneli</a></li></ul></nav>
+      <nav aria-label="Kulüp"><h2>Kulüp</h2><ul><li><a href="#hikaye">30 yıl</a></li><li><a href="#yonetim">Yönetim</a></li><li><a href="#belgeler">Belgeler</a></li><li><a href="/blog/">Blog</a></li><li><a href="https://anitteperotaract.org/uye/">Üye paneli</a></li></ul></nav>
       <nav aria-label="Katıl"><h2>Katıl</h2><ul><li><a href="#basvuru">Misafir üye başvurusu</a></li><li><a href="#uyelik">Üyelik süreci</a></li><li><a href="#projeler">Geleneksel Projeler</a></li></ul></nav>
       <nav class="foot-ext" aria-label="Rotary ailesi"><h2>Rotary ailesi</h2><ul><li><a href="http://2430rotaract.org/" target="_blank" rel="noopener">Rotaract Bölge 2430<svg class="ext" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="vh"> (yeni sekmede açılır)</span></a></li><li><a href="https://rotary2430.org.tr" target="_blank" rel="noopener">Rotary Bölge 2430<svg class="ext" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="vh"> (yeni sekmede açılır)</span></a></li><li><a href="https://my.rotary.org/tr" target="_blank" rel="noopener">My Rotary<svg class="ext" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg><span class="vh"> (yeni sekmede açılır)</span></a></li></ul></nav>
     </div>

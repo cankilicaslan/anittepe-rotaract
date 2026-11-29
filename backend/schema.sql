@@ -2895,8 +2895,11 @@ insert into public.quiz_questions (id, cat, level, q, options, answer, link) val
 (416, 'rotaract', 3, '2026–27 döneminde Bölge 2430’da Halkla İlişkiler ve Tanıtım’dan sorumlu BRT yardımcısı kimdir?', '["Can Kılıçaslan","Mert Toktaş","Alper Abacıgil","Batuhan Sönmez"]'::jsonb, 0, null),
 (417, 'rotaract', 3, '2026–27 döneminde Bölge 2430’un saymanı kimdir?', '["Ekin Çoşkun","Neslihan Doğan","Mithat Şakar","Emre Kaan Kocaman"]'::jsonb, 3, null),
 (418, 'rotaract', 3, 'Bölge 2430’un 1. grubundan sorumlu BRT yardımcısı kimdir?', '["Mert Üstek","Asya Büyükerk","Mert Toktaş","Serenay Karakoç"]'::jsonb, 2, null),
-(419, 'rotaract', 2, 'Bölge takviminde hangisi bir organizasyon türü DEĞİLDİR?', '["Parti","Seçim","Etkinlik","Proje"]'::jsonb, 1, null)
+(419, 'rotaract', 3, '2027–28 döneminde Rotaract Bölge 2430’un Bölge Rotaract Temsilcisi kim olacak?', '["Alper Abacıgil","Mert Keleş","Mert Toktaş","Mert Üstek"]'::jsonb, 1, null),
+(420, 'rotaract', 3, '2026–27 döneminin BRT’si Alper Abacıgil’den sonra görevi kim devralacak?', '["Mert Keleş","Mert Toktaş","Batuhan Sönmez","Emre Kaan Kocaman"]'::jsonb, 0, null),
+(421, 'rotaract', 3, 'Asamble Infinity hangi dönemin BRT’sinin dönemine hazırlık asamblesidir?', '["Alper Abacıgil (2026–27)","Mert Toktaş (2027–28)","Can Kılıçaslan (2026–27)","Mert Keleş (2027–28)"]'::jsonb, 3, null),
+(422, 'rotaract', 2, 'Bölge takviminde hangisi bir organizasyon türü DEĞİLDİR?', '["Parti","Etkinlik","Seçim","Proje"]'::jsonb, 2, null)
 on conflict (id) do update set cat = excluded.cat, level = excluded.level, q = excluded.q, options = excluded.options, answer = excluded.answer,
   q_en = null, options_en = null, link = excluded.link, active = true;
-delete from public.quiz_questions where id > 419;
+delete from public.quiz_questions where id > 422;
 -- <<< QUIZ v59

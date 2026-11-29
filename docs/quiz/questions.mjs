@@ -471,6 +471,9 @@ D(1, "Şehrinde Rotaract kulübü olmayan biri ne yapabilir?", "Bölge ekibine y
 D(3, "2026–27 döneminde Bölge 2430’da Halkla İlişkiler ve Tanıtım’dan sorumlu BRT yardımcısı kimdir?", "Can Kılıçaslan", ["Mert Toktaş", "Alper Abacıgil", "Batuhan Sönmez"]);
 D(3, "2026–27 döneminde Bölge 2430’un saymanı kimdir?", "Emre Kaan Kocaman", ["Ekin Çoşkun", "Neslihan Doğan", "Mithat Şakar"]);
 D(3, "Bölge 2430’un 1. grubundan sorumlu BRT yardımcısı kimdir?", "Mert Toktaş", ["Mert Üstek", "Asya Büyükerk", "Serenay Karakoç"]);
+D(3, "2027–28 döneminde Rotaract Bölge 2430’un Bölge Rotaract Temsilcisi kim olacak?", "Mert Keleş", ["Alper Abacıgil", "Mert Toktaş", "Mert Üstek"]);
+D(3, "2026–27 döneminin BRT’si Alper Abacıgil’den sonra görevi kim devralacak?", "Mert Keleş", ["Mert Toktaş", "Batuhan Sönmez", "Emre Kaan Kocaman"]);
+D(3, "Asamble Infinity hangi dönemin BRT’sinin dönemine hazırlık asamblesidir?", "Mert Keleş (2027–28)", ["Alper Abacıgil (2026–27)", "Mert Toktaş (2027–28)", "Can Kılıçaslan (2026–27)"]);
 D(2, "Bölge takviminde hangisi bir organizasyon türü DEĞİLDİR?", "Seçim", ["Parti", "Etkinlik", "Proje"]);
 
 // Yıl cevaplı sorular yalnızca temel kuruluş yılları için kalır

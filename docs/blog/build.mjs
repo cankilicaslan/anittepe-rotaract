@@ -118,6 +118,77 @@ figure{margin:28px 0}figure img{display:block;max-width:100%;max-height:560px;wi
 .ftr{border-top:1px solid var(--line);background:var(--bg-2);color:var(--muted);font-size:.88rem}
 .ftr .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding-top:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .ftr a{color:var(--cran-deep);font-weight:600;text-decoration:none}
+/* Okuma çubuğu */
+.progress{position:fixed;top:0;left:0;right:0;height:4px;z-index:20;background:transparent;pointer-events:none}
+.progress i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--cran),var(--gold))}
+/* Yazı düzeni: geniş ekranda yanda sabit içindekiler */
+.post-grid{display:grid;grid-template-columns:minmax(0,760px);justify-content:center;gap:56px}
+.toc-side{display:none}
+@media (min-width:1180px){.post-grid{grid-template-columns:minmax(0,760px) 260px}.toc-side{display:block}.toc-side .toc{position:sticky;top:96px;margin:0;max-height:calc(100vh - 120px);overflow:auto}.post .toc{display:none}
+  .toc-side .toc a{display:block;padding:6px 10px;border-radius:10px;border-left:3px solid transparent;font-weight:600;color:var(--muted)}.toc-side .toc ol{list-style:none;padding:0}.toc-side .toc li{margin:2px 0}
+  .toc-side .toc a[aria-current=true]{color:var(--cran-deep);background:var(--cran-soft);border-left-color:var(--cran)}}
+.post-head h1{font-size:clamp(2rem,4.6vw,3.1rem)}
+.post-head .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.post-head .meta span{display:inline-flex;align-items:center;gap:6px}
+.post-head .meta svg{width:16px;height:16px;flex:none}
+.hero img{box-shadow:0 24px 50px -30px rgba(120,0,50,.45)}
+/* Bilgi kartları */
+.facts{list-style:none;padding:0;margin:26px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.facts li{padding:18px 16px;border-radius:18px;background:linear-gradient(160deg,#fff,var(--bg-2));border:1px solid var(--line);position:relative;overflow:hidden}
+.facts li::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:var(--c,var(--cran));opacity:.1}
+.facts b{display:block;font-size:clamp(1.6rem,4vw,2.1rem);line-height:1.1;font-weight:800;color:var(--c,var(--cran-deep));letter-spacing:-.02em}
+.facts span{display:block;margin-top:6px;font-size:.9rem;color:var(--muted);line-height:1.4}
+/* Zaman çizelgesi */
+.timeline{list-style:none;margin:26px 0;padding:0 0 0 30px;position:relative}
+.timeline::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:3px;border-radius:3px;background:linear-gradient(var(--cran),var(--gold))}
+.timeline li{position:relative;margin:0 0 20px}
+.timeline li::before{content:"";position:absolute;left:-28px;top:6px;width:17px;height:17px;border-radius:50%;background:#fff;border:4px solid var(--cran)}
+.timeline time{display:inline-block;font-weight:800;color:var(--cran-deep);background:var(--cran-soft);border-radius:999px;padding:2px 12px;font-size:.9rem}
+.timeline h3{margin:6px 0 4px;font-size:1.08rem}
+.timeline p{margin:0;color:var(--muted)}
+/* Kişi kartları */
+.people{list-style:none;padding:0;margin:26px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.people li{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:18px;border:1px solid var(--line);background:#fff}
+.people .av{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--c,var(--cran));font-size:1.05rem}
+.people b{display:block;line-height:1.3}
+.people em{display:block;font-style:normal;color:var(--cran-deep);font-weight:700;font-size:.86rem;margin:2px 0 6px}
+.people p{margin:0;font-size:.92rem;color:var(--muted);line-height:1.5}
+/* Bilgi kutusu */
+.callout{margin:26px 0;padding:20px 22px;border-radius:18px;background:linear-gradient(135deg,#17458F,#0067C8);color:#fff}
+.callout b{display:block;font-size:1.05rem;margin-bottom:6px}
+.callout p{margin:0;opacity:.95}
+.callout a{color:#fff}
+/* Seri kutusu ve önceki/sonraki */
+.series{margin:32px 0;padding:20px 22px;border-radius:18px;border:1.5px solid var(--cran-soft);background:#fff}
+.series b{display:block;color:var(--cran-deep);margin-bottom:8px}
+.series ol{margin:0;padding-left:22px}
+.series li{margin:4px 0}
+.series a{color:var(--ink);text-decoration:none;font-weight:600}.series a:hover{color:var(--cran-deep);text-decoration:underline}
+.series [aria-current=page]{color:var(--cran-deep);font-weight:800}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 0}
+.pager a{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);text-decoration:none;min-height:44px}
+.pager a:hover{border-color:var(--cran)}
+.pager small{color:var(--muted);font-weight:600}
+.pager span{font-weight:700;color:var(--cran-deep);line-height:1.3}
+.pager .nx{text-align:right;grid-column:2}
+/* Paylaş */
+.share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:30px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+.share b{margin-right:4px;font-size:.95rem}
+.share a,.share button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 .9rem var(--f);text-decoration:none;cursor:pointer}
+.share a:hover,.share button:hover{border-color:var(--cran);color:var(--cran-deep)}
+.share svg{width:18px;height:18px}
+/* Blog anasayfası: başlangıç rehberleri */
+.featured{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;margin:28px 0 8px;list-style:none;padding:0}
+.featured a{display:grid;grid-template-rows:auto 1fr;height:100%;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;background:linear-gradient(150deg,#17458F,#0067C8);box-shadow:0 20px 44px -28px rgba(0,40,110,.6);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.featured a:hover{transform:translateY(-3px)}
+.featured img{width:100%;height:auto;display:block;aspect-ratio:1200/630;object-fit:cover}
+.featured div{padding:20px 24px 24px}
+.featured small{font-weight:700;opacity:.85;letter-spacing:.02em}
+.featured h2{margin:6px 0 6px;font-size:1.4rem;line-height:1.25}
+.featured p{margin:0;opacity:.92;font-size:.96rem}
+.featured li:nth-child(2) a{background:linear-gradient(150deg,var(--cran-deep),var(--cran))}
+@media (prefers-reduced-motion:reduce){.featured a{transition:none}}
+@media (max-width:600px){.pager{grid-template-columns:1fr}.pager .nx{grid-column:1}.people li{padding:16px}}
 @media (max-width:600px){.card .thumb{width:calc(100% + 40px);margin:-20px -20px 6px}main{padding:28px 0 52px}.lg{width:120px}.cards{grid-template-columns:1fr;gap:14px}.card a{padding:20px}.hdr nav a{padding:10px 10px}body{font-size:16.5px}}
 @media (prefers-reduced-motion:reduce){.card a{transition:none}}
 `;
@@ -182,6 +253,10 @@ function block([k, a, b, c]) {
   if (k === "test") return `<div class="fourway"><p>${esc(a)}</p><ol>${b.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
   if (k === "chips") return `<div class="chips">${a.map(x => `<span>${esc(x)}</span>`).join("")}</div>`;
   if (k === "steps") return `<ol class="steps">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`;
+  if (k === "facts") return `<ul class="facts">${a.map(([n, t, col]) => `<li${col ? ` style="--c:${col}"` : ""}><b>${n}</b><span>${t}</span></li>`).join("")}</ul>`;
+  if (k === "timeline") return `<ol class="timeline">${a.map(([y, h, t]) => `<li><time>${esc(y)}</time><h3>${esc(h)}</h3><p>${t}</p></li>`).join("")}</ol>`;
+  if (k === "people") return `<ul class="people">${a.map(([n, r, t, col]) => `<li><span class="av" style="--c:${col || "var(--cran)"}" aria-hidden="true">${n.split(" ").filter(w => /^[A-ZÇĞİÖŞÜ]/.test(w)).map(w => w[0]).slice(0, 2).join("")}</span><div><b>${esc(n)}</b><em>${esc(r)}</em><p>${t}</p></div></li>`).join("")}</ul>`;
+  if (k === "callout") return `<aside class="callout"><b>${esc(a)}</b><p>${b}</p></aside>`;
   throw new Error("bilinmeyen blok " + k);
 }
 
@@ -193,6 +268,7 @@ function listPage(l) {
   <span class="kicker">${t.kicker}</span>
   <h1>${t.h1}</h1>
   <p class="lead">${t.lead}</p>
+  ${(() => { const f = ["rotary-nedir", "rotaract-nedir"].map(s => posts.find(p => p.slug === s)).filter(Boolean); return f.length ? `<ul class="featured" aria-label="${l === "tr" ? "Başlangıç rehberleri" : "Start here"}">${f.map(p => `<li><a href="${t.base}${p.slug}.html">${p.hero ? img(p.hero, "") : ""}<div><small>${l === "tr" ? "BAŞLANGIÇ REHBERİ" : "START HERE"}</small><h2>${esc(p[l].title)}</h2><p>${esc(p[l].excerpt)}</p></div></a></li>`).join("")}</ul>` : ""; })()}
   <div class="filters" role="group" aria-label="${l === "tr" ? "Kaynağa göre süz" : "Filter by source"}"><button type="button" data-f="" aria-pressed="true">${t.all}</button>${srcs.map(s => `<button type="button" data-f="${s}" aria-pressed="false">${esc(SOURCES[s][l])}</button>`).join("")}</div>
   <ul class="cards">${posts.map(p => card(p, l)).join("\n")}</ul>
 </div></main>
@@ -220,24 +296,48 @@ function postPage(p, l) {
   ];
   if (c.faq) graph.push({ "@type": "FAQPage", mainEntity: c.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: strip(a) } })) });
   const refs = p.refs || [[s[l], p.link]];
+  const tocList = h2s.length >= 3 ? `<ol>${h2s.map(h => `<li><a href="#${slugify(h)}">${esc(h)}</a></li>`).join("")}${c.faq ? `<li><a href="#sss">${t.faq}</a></li>` : ""}</ol>` : "";
+  // Seri: aynı serideki yazılar sırasıyla; önceki/sonraki bağlantıları
+  const ser = p.series ? posts.filter(x => x.series === p.series).sort((a, b) => a.order - b.order) : [];
+  const si = ser.indexOf(p), prev = ser[si - 1], next = ser[si + 1];
+  const SER = { rotary: { tr: "Rotary rehberi serisi", en: "Rotary guide series" }, rotaract: { tr: "Rotaract rehberi serisi", en: "Rotaract guide series" } };
+  const I = { cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>', clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>', wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.9-2.8-1.2-4.6-4.1-4.7-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.2.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg>', share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>' };
+  const L = l === "tr" ? { by: "Ankara Anıttepe Rotaract Kulübü", share: "Paylaş", copy: "Bağlantıyı kopyala", copied: "Kopyalandı", prev: "‹ Önceki", next: "Sonraki ›" } : { by: "Ankara Anıttepe Rotaract Club", share: "Share", copy: "Copy link", copied: "Copied", prev: "‹ Previous", next: "Next ›" };
   return head(l, { title: c.seoTitle || (c.title.length > 52 ? c.title : `${c.title} · Blog`), desc: c.desc || c.excerpt, url: `${t.base}${p.slug}.html`, alt: { tr: `/blog/${p.slug}.html`, en: `/en/blog/${p.slug}.html` }, type: "article", image, published: p.date, modified: p.updated }) + `
-<main id="main"><div class="wrap narrow">
-  <nav class="crumbs" aria-label="${l === "tr" ? "Konum" : "Breadcrumb"}"><a href="${t.homeHref}">${t.home}</a> › <a href="${t.base}">${t.blog}</a></nav>
-  <article>
-    ${chip(p.source, l)}
-    <h1>${esc(c.title)}</h1>
-    <p class="meta">${l === "tr" ? "Ankara Anıttepe Rotaract Kulübü" : "Ankara Anıttepe Rotaract Club"} · <time datetime="${p.date}">${fmtDate(p.date, l)}</time>${p.updated && p.updated !== p.date ? ` · ${t.updated} <time datetime="${p.updated}">${fmtDate(p.updated, l)}</time>` : ""} · ${p.minutes} ${t.read}</p>
+<div class="progress" aria-hidden="true"><i></i></div>
+<main id="main"><div class="wrap post-grid">
+  <article class="post">
+    <nav class="crumbs" aria-label="${l === "tr" ? "Konum" : "Breadcrumb"}"><a href="${t.homeHref}">${t.home}</a> › <a href="${t.base}">${t.blog}</a></nav>
+    <header class="post-head">
+      ${chip(p.source, l)}
+      <h1>${esc(c.title)}</h1>
+      <p class="meta"><span>${L.by}</span><span>${I.cal}<time datetime="${p.date}">${fmtDate(p.date, l)}</time>${p.updated && p.updated !== p.date ? ` · ${t.updated} <time datetime="${p.updated}">${fmtDate(p.updated, l)}</time>` : ""}</span><span>${I.clock}${p.minutes} ${t.read}</span></p>
+    </header>
     ${p.hero ? `<figure class="hero">${img(p.hero, c.heroAlt || c.title, { eager: true })}</figure>` : ""}
     ${c.tldr ? `<div class="tldr"><b>${t.tldr}</b><p>${c.tldr}</p></div>` : ""}
-    ${h2s.length >= 3 ? `<nav class="toc" aria-labelledby="toc-h"><b id="toc-h">${t.toc}</b><ol>${h2s.map(h => `<li><a href="#${slugify(h)}">${esc(h)}</a></li>`).join("")}${c.faq ? `<li><a href="#sss">${t.faq}</a></li>` : ""}</ol></nav>` : ""}
+    ${tocList ? `<nav class="toc" aria-label="${t.toc}"><b>${t.toc}</b>${tocList}</nav>` : ""}
     <div class="prose">${c.body.map(block).join("\n")}</div>
     ${c.faq ? `<section class="faq" aria-labelledby="sss"><h2 id="sss">${t.faq}</h2>${c.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join("")}</section>` : ""}
     ${c.cta ? `<a class="btn" href="${c.cta[1]}">${esc(c.cta[0])}</a>` : ""}
+    ${ser.length > 1 ? `<nav class="series" aria-label="${SER[p.series][l]}"><b>${SER[p.series][l]}</b><ol>${ser.map(x => x === p ? `<li aria-current="page">${esc(x[l].title)}</li>` : `<li><a href="${t.base}${x.slug}.html">${esc(x[l].title)}</a></li>`).join("")}</ol></nav>
+    <nav class="pager" aria-label="${SER[p.series][l]}">${prev ? `<a href="${t.base}${prev.slug}.html" rel="prev"><small>${L.prev}</small><span>${esc(prev[l].title)}</span></a>` : ""}${next ? `<a class="nx" href="${t.base}${next.slug}.html" rel="next"><small>${L.next}</small><span>${esc(next[l].title)}</span></a>` : ""}</nav>` : ""}
     <aside class="source"><b>${refs.length > 1 ? t.refs : `${t.source}: ${esc(refs[0][0])}`}</b>${refs.length > 1 ? `<ul>${refs.map(([n, u]) => `<li>${esc(n)}: <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}</ul>` : `<a href="${esc(refs[0][1])}" target="_blank" rel="noopener">${esc(refs[0][1].replace(/^https:\/\//, ""))}</a>`}${p.source !== "aa" ? `<small>${t.note}</small>` : ""}</aside>
+    <div class="share"><b>${L.share}</b><a href="https://wa.me/?text=${encodeURIComponent(c.title + " " + url)}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><button type="button" data-copy="${url}" data-done="${L.copied}">${I.link}<span>${L.copy}</span></button><button type="button" data-share hidden>${I.share}${L.share}</button></div>
   </article>
-  <section class="more" aria-labelledby="more-h"><h2 id="more-h">${t.more}</h2><ul class="cards">${others.map(x => card(x, l, "h3")).join("")}</ul></section>
-</div></main>
+  ${tocList ? `<aside class="toc-side"><nav class="toc" aria-label="${t.toc}"><b>${t.toc}</b>${tocList}</nav></aside>` : ""}
+</div>
+<div class="wrap narrow"><section class="more" aria-labelledby="more-h"><h2 id="more-h">${t.more}</h2><ul class="cards">${others.map(x => card(x, l, "h3")).join("")}</ul></section></div></main>
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph })}</script>
+<script>
+(()=>{const bar=document.querySelector(".progress"),art=document.querySelector(".post");let q=0;
+const upd=()=>{q=0;const r=art.getBoundingClientRect(),h=r.height-innerHeight;bar.style.setProperty("--p",Math.min(1,Math.max(0,h>0?-r.top/h:1)))};
+addEventListener("scroll",()=>{if(!q)q=requestAnimationFrame(upd)},{passive:true});upd();
+const side=[...document.querySelectorAll(".toc-side a")];if(side.length&&"IntersectionObserver"in window){const map=new Map(side.map(a=>[a.hash.slice(1),a]));
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){side.forEach(a=>a.removeAttribute("aria-current"));map.get(e.target.id)?.setAttribute("aria-current","true")}}),{rootMargin:"-90px 0px -70% 0px"});
+map.forEach((a,id)=>{const el=document.getElementById(id);if(el)io.observe(el)})}
+document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);const s=b.querySelector("span"),o=s.textContent;s.textContent=b.dataset.done;setTimeout(()=>s.textContent=o,1800)}catch(e){prompt("",b.dataset.copy)}}));
+const sh=document.querySelector("[data-share]");if(sh&&navigator.share){sh.hidden=false;sh.addEventListener("click",()=>navigator.share({title:document.title,url:location.href}).catch(()=>{}))}})();
+</script>
 ` + foot(l);
 }
 

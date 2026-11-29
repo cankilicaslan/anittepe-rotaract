@@ -14,15 +14,19 @@ function frame(bg, inner, accent = C.cran) {
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></linearGradient>
   <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="2" fill="${accent}" opacity=".12"/></pattern>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#5A0A2E" flood-opacity=".18"/></filter>
+  <radialGradient id="glow" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="1200" height="630" fill="url(#bg)"/>
 <rect width="1200" height="630" fill="url(#dots)"/>
 <circle cx="-40" cy="660" r="260" fill="${accent}" opacity=".08"/>
 <circle cx="1230" cy="-30" r="220" fill="${C.gold}" opacity=".12"/>
-${inner}
+<ellipse cx="600" cy="300" rx="520" ry="300" fill="url(#glow)"/>
+<g filter="url(#sh)">${inner}</g>
 </svg>`;
 }
 const person = (x, y, s, fill, head = fill) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-58" r="22" fill="${head}"/><path d="M-38 0 Q-38 -30 0 -30 Q38 -30 38 0 Z" fill="${fill}"/></g>`;
+const gear = (x, y, R, teeth, fill, hole = "#fff") => { let d = ""; const r2 = R * .84; for (let i = 0; i < teeth * 2; i++) { const a0 = Math.PI * i / teeth, a1 = Math.PI * (i + 1) / teeth, rr = i % 2 ? r2 : R, m = (a1 - a0) * .18; d += `${i ? "L" : "M"}${(x + rr * Math.cos(a0 + m)).toFixed(1)} ${(y + rr * Math.sin(a0 + m)).toFixed(1)}L${(x + rr * Math.cos(a1 - m)).toFixed(1)} ${(y + rr * Math.sin(a1 - m)).toFixed(1)}`; } return `<path d="${d}Z" fill="${fill}"/><circle cx="${x}" cy="${y}" r="${R * .58}" fill="${hole}"/>`; };
 const star = (x, y, r, fill) => { let d = ""; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r * .45 : r; d += `${i ? "L" : "M"}${(x + rr * Math.cos(a)).toFixed(1)} ${(y + rr * Math.sin(a)).toFixed(1)}`; } return `<path d="${d}Z" fill="${fill}"/>`; };
 const confetti = (n, seed, box = [0, 0, 1200, 630], cols = [C.cran, C.gold, C.azure, C.mint]) => { let s = seed, r = () => (s = (s * 9301 + 49297) % 233280) / 233280, o = ""; for (let i = 0; i < n; i++) { const x = box[0] + r() * box[2], y = box[1] + r() * box[3], c = cols[i % cols.length]; o += i % 3 ? `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="14" height="6" rx="3" fill="${c}" transform="rotate(${(r() * 180).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})" opacity=".8"/>` : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5" fill="${c}" opacity=".8"/>`; } return o; };
 
@@ -127,6 +131,50 @@ ${[0, 1, 2, 3].map(i => `<circle cx="${[600, 840, 600, 360][i]}" cy="${[70, 320,
 <text x="600" y="430" font-family="Open Sans,Segoe UI,Arial" font-weight="800" font-size="300" fill="${C.cran}" text-anchor="middle" letter-spacing="-10">30</text>
 ${confetti(70, 3)}
 ${person(330, 520, 1, C.deep, C.gold)}${person(870, 520, 1, C.azure, C.gold)}`, C.cran),
+  // Rotary nedir: dişli çark içinde dünya, çevresinde bağlı kulüpler
+  "rotary-nedir": () => {
+    const pts = Array.from({ length: 8 }, (_, i) => { const t = Math.PI * 2 / 8 * i - Math.PI / 2; return [600 + 330 * Math.cos(t), 315 + 230 * Math.sin(t)]; });
+    return frame([C.sky, C.cream], `<ellipse cx="600" cy="315" rx="330" ry="230" fill="none" stroke="${C.royal}" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round" opacity=".5"/>
+${gear(600, 315, 170, 14, C.royal, "#fff")}
+<circle cx="600" cy="315" r="82" fill="${C.sky}"/><ellipse cx="600" cy="315" rx="34" ry="82" fill="none" stroke="${C.azure}" stroke-width="6"/><line x1="518" y1="315" x2="682" y2="315" stroke="${C.azure}" stroke-width="6"/><circle cx="600" cy="315" r="82" fill="none" stroke="${C.azure}" stroke-width="7"/>
+${pts.map(([x, y], i) => `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="34" fill="${[C.gold, C.cran, C.mint, C.azure][i % 4]}"/>${person(x, y + 16, .4, "#fff")}`).join("")}
+${star(150, 120, 22, C.gold)}${star(1060, 520, 18, C.cran)}`, C.royal);
+  },
+  // Kurucular: 711 numaralı kapı ve dört portre
+  "rotary-nin-kuruculari": () => frame([C.cream, "#F3E9DC"], `
+<rect x="490" y="70" width="220" height="400" rx="16" fill="#7A4A2A"/><rect x="510" y="92" width="180" height="150" rx="10" fill="#F6E7C8" opacity=".9"/><rect x="510" y="262" width="180" height="186" rx="10" fill="#8F5A35"/>
+<text x="600" y="190" font-family="Georgia,serif" font-weight="700" font-size="74" fill="#5A341C" text-anchor="middle">711</text><circle cx="676" cy="356" r="10" fill="${C.gold}"/>
+${[[200, C.royal], [360, C.cran], [840, C.azure], [1000, C.mint]].map(([x, c]) => `<ellipse cx="${x}" cy="300" rx="92" ry="112" fill="#fff" stroke="${C.gold}" stroke-width="8"/><ellipse cx="${x}" cy="300" rx="76" ry="96" fill="${c}" opacity=".14"/>${person(x, 372, 1.25, c, "#E9C9A8")}<path d="M${x - 26} 318 l26 22 26 -22" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`).join("")}
+<rect x="380" y="500" width="440" height="56" rx="28" fill="${C.royal}"/><text x="600" y="539" font-family="Open Sans,Segoe UI,Arial" font-weight="800" font-size="32" fill="#fff" text-anchor="middle" letter-spacing="4">1905</text>`, C.gold),
+  // Nasıl çalışır: kulüpten Rotary International'a katmanlar
+  "rotary-nasil-calisir": () => frame([C.sky, "#EEF3FF"], `
+${[[C.royal, 300, 90, "globe"], [C.azure, 420, 205, "pin"], [C.cran, 540, 320, "people"], [C.gold, 660, 435, "heart"]].map(([c, w, y, k], i) => { const x = 600 - w / 2; const ic = { globe: `<circle cx="0" cy="0" r="26" fill="none" stroke="#fff" stroke-width="6"/><ellipse cx="0" cy="0" rx="11" ry="26" fill="none" stroke="#fff" stroke-width="5"/><line x1="-26" y1="0" x2="26" y2="0" stroke="#fff" stroke-width="5"/>`, pin: `<path d="M0 30 C0 30 -24 4 -24 -8 a24 24 0 0 1 48 0 C24 4 0 30 0 30Z" fill="#fff"/><circle cx="0" cy="-8" r="9" fill="${c}"/>`, people: `${person(-20, 30, .5, "#fff")}${person(20, 30, .5, "#fff")}`, heart: `<path d="M0 26 C-36 4 -36 -22 -16 -26 C-6 -28 -1 -20 0 -14 C1 -20 6 -28 16 -26 C36 -22 36 4 0 26Z" fill="#fff"/>` }[k]; return `<rect x="${x}" y="${y}" width="${w}" height="96" rx="26" fill="${c}"/><g transform="translate(${x + 58} ${y + 48})">${ic}</g>${[0, 1, 2].map(j => `<rect x="${x + 110}" y="${y + 30 + j * 14}" width="${(w - 160) * [1, .75, .5][j]}" height="8" rx="4" fill="#fff" opacity=".55"/>`).join("")}`; }).join("")}
+<path d="M1010 450 V130" stroke="${C.royal}" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 14"/><path d="M992 150 l18 -22 18 22" fill="none" stroke="${C.royal}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`, C.azure),
+  // Rotary Vakfı: kalpli bağış kavanozu ve yükselen paralar
+  "rotary-vakfi": () => frame([C.cream, "#FFEFD9"], `
+<path d="M470 210 h260 v40 c40 20 50 60 50 110 v110 a40 40 0 0 1 -40 40 h-280 a40 40 0 0 1 -40 -40 v-110 c0 -50 10 -90 50 -110z" fill="#fff" stroke="${C.royal}" stroke-width="8"/>
+<rect x="480" y="180" width="240" height="40" rx="14" fill="${C.royal}"/>
+<path d="M600 470 C520 420 510 360 550 345 C575 336 595 352 600 368 C605 352 625 336 650 345 C690 360 680 420 600 470Z" fill="${C.cran}"/>
+${[[560, 140, 26], [640, 100, 30], [720, 60, 24], [470, 90, 22]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.gold}"/><circle cx="${x}" cy="${y}" r="${r * .62}" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/>`).join("")}
+${person(260, 520, 1.1, C.azure, C.sun)}${person(940, 520, 1.1, C.mint, C.sun)}${star(250, 160, 22, C.cran)}${star(960, 200, 26, C.gold)}`, C.gold),
+  // Mottolar ve değerler: şerit üzerinde çark ve beş değer
+  "rotary-mottolari-ve-degerleri": () => frame([C.sky, C.cream], `
+${gear(600, 230, 120, 12, C.gold, C.sky)}${star(600, 230, 40, C.royal)}
+<path d="M210 380 h780 l-40 55 40 55 h-780 l40 -55z" fill="${C.royal}"/><path d="M250 380 h700 v110 h-700z" fill="#1D56AB"/>
+${[C.cran, C.gold, C.azure, C.mint, "#fff"].map((c, i) => `<circle cx="${380 + i * 110}" cy="435" r="26" fill="${c}"/>`).join("")}
+${star(170, 140, 20, C.cran)}${star(1040, 150, 24, C.gold)}`, C.royal),
+  // Türkiye'de Rotary: Ankara silüeti ve üç bölge
+  "turkiyede-rotary": () => frame([C.soft, C.cream], `
+<path d="M0 520 L0 470 L90 470 L90 430 L170 430 L170 455 L260 455 L260 395 L330 395 L330 440 L430 440 L430 410 L520 410 L520 455 L640 455 L640 420 L700 420 L700 470 L800 470 L800 430 L880 430 L880 460 L990 460 L990 425 L1200 425 L1200 630 L0 630Z" fill="${C.deep}" opacity=".2"/>
+<g transform="translate(1040 150)" opacity=".7"><rect x="-10" y="80" width="20" height="300" fill="${C.deep}"/><ellipse cx="0" cy="80" rx="46" ry="24" fill="${C.deep}"/><rect x="-4" y="0" width="8" height="60" fill="${C.deep}"/></g>
+${[[330, "2420", C.royal], [600, "2430", C.cran], [870, "2440", C.azure]].map(([x, n, c], i) => `<circle cx="${x}" cy="${i === 1 ? 250 : 290}" r="${i === 1 ? 120 : 100}" fill="${c}"/><text x="${x}" y="${(i === 1 ? 250 : 290) + 18}" font-family="Open Sans,Segoe UI,Arial" font-weight="800" font-size="${i === 1 ? 54 : 46}" fill="#fff" text-anchor="middle">${n}</text>`).join("")}
+${star(160, 130, 20, C.gold)}`, C.cran),
+  // Sözlük: açık kitap ve etiketler
+  "rotary-sozlugu": () => frame([C.cream, C.sky], `
+<path d="M600 200 C520 160 380 150 260 180 V500 C380 470 520 480 600 520Z" fill="#fff" stroke="${C.royal}" stroke-width="7"/>
+<path d="M600 200 C680 160 820 150 940 180 V500 C820 470 680 480 600 520Z" fill="#fff" stroke="${C.royal}" stroke-width="7"/>
+${[0, 1, 2, 3, 4].map(i => `<rect x="300" y="${230 + i * 46}" width="${240 - i * 20}" height="12" rx="6" fill="${C.royal}" opacity=".18"/><rect x="650" y="${230 + i * 46}" width="${240 - (4 - i) * 18}" height="12" rx="6" fill="${C.royal}" opacity=".18"/>`).join("")}
+${[[330, 110, "A", C.cran], [470, 80, "GDB", C.gold], [760, 90, "PHF", C.azure], [880, 120, "Z", C.mint]].map(([x, y, t, c]) => `<rect x="${x - 50}" y="${y - 30}" width="100" height="56" rx="28" fill="${c}"/><text x="${x}" y="${y + 9}" font-family="Open Sans,Segoe UI,Arial" font-weight="800" font-size="26" fill="#fff" text-anchor="middle">${t}</text>`).join("")}`, C.azure),
   // ── Yazı içi bilgi görselleri (yazısız; yalnızca yıl ve rakam) ──
   // Zaman çizelgesi: 1905 Rotary · 1962 Interact · 1968 Rotaract · 2019 üyelik türü · 2020 yaş sınırı
   "info-tarihce": () => {

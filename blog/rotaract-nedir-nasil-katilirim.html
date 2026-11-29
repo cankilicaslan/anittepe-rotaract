@@ -105,6 +105,77 @@ figure{margin:28px 0}figure img{display:block;max-width:100%;max-height:560px;wi
 .ftr{border-top:1px solid var(--line);background:var(--bg-2);color:var(--muted);font-size:.88rem}
 .ftr .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding-top:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .ftr a{color:var(--cran-deep);font-weight:600;text-decoration:none}
+/* Okuma çubuğu */
+.progress{position:fixed;top:0;left:0;right:0;height:4px;z-index:20;background:transparent;pointer-events:none}
+.progress i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--cran),var(--gold))}
+/* Yazı düzeni: geniş ekranda yanda sabit içindekiler */
+.post-grid{display:grid;grid-template-columns:minmax(0,760px);justify-content:center;gap:56px}
+.toc-side{display:none}
+@media (min-width:1180px){.post-grid{grid-template-columns:minmax(0,760px) 260px}.toc-side{display:block}.toc-side .toc{position:sticky;top:96px;margin:0;max-height:calc(100vh - 120px);overflow:auto}.post .toc{display:none}
+  .toc-side .toc a{display:block;padding:6px 10px;border-radius:10px;border-left:3px solid transparent;font-weight:600;color:var(--muted)}.toc-side .toc ol{list-style:none;padding:0}.toc-side .toc li{margin:2px 0}
+  .toc-side .toc a[aria-current=true]{color:var(--cran-deep);background:var(--cran-soft);border-left-color:var(--cran)}}
+.post-head h1{font-size:clamp(2rem,4.6vw,3.1rem)}
+.post-head .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.post-head .meta span{display:inline-flex;align-items:center;gap:6px}
+.post-head .meta svg{width:16px;height:16px;flex:none}
+.hero img{box-shadow:0 24px 50px -30px rgba(120,0,50,.45)}
+/* Bilgi kartları */
+.facts{list-style:none;padding:0;margin:26px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.facts li{padding:18px 16px;border-radius:18px;background:linear-gradient(160deg,#fff,var(--bg-2));border:1px solid var(--line);position:relative;overflow:hidden}
+.facts li::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:var(--c,var(--cran));opacity:.1}
+.facts b{display:block;font-size:clamp(1.6rem,4vw,2.1rem);line-height:1.1;font-weight:800;color:var(--c,var(--cran-deep));letter-spacing:-.02em}
+.facts span{display:block;margin-top:6px;font-size:.9rem;color:var(--muted);line-height:1.4}
+/* Zaman çizelgesi */
+.timeline{list-style:none;margin:26px 0;padding:0 0 0 30px;position:relative}
+.timeline::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:3px;border-radius:3px;background:linear-gradient(var(--cran),var(--gold))}
+.timeline li{position:relative;margin:0 0 20px}
+.timeline li::before{content:"";position:absolute;left:-28px;top:6px;width:17px;height:17px;border-radius:50%;background:#fff;border:4px solid var(--cran)}
+.timeline time{display:inline-block;font-weight:800;color:var(--cran-deep);background:var(--cran-soft);border-radius:999px;padding:2px 12px;font-size:.9rem}
+.timeline h3{margin:6px 0 4px;font-size:1.08rem}
+.timeline p{margin:0;color:var(--muted)}
+/* Kişi kartları */
+.people{list-style:none;padding:0;margin:26px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.people li{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:18px;border:1px solid var(--line);background:#fff}
+.people .av{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--c,var(--cran));font-size:1.05rem}
+.people b{display:block;line-height:1.3}
+.people em{display:block;font-style:normal;color:var(--cran-deep);font-weight:700;font-size:.86rem;margin:2px 0 6px}
+.people p{margin:0;font-size:.92rem;color:var(--muted);line-height:1.5}
+/* Bilgi kutusu */
+.callout{margin:26px 0;padding:20px 22px;border-radius:18px;background:linear-gradient(135deg,#17458F,#0067C8);color:#fff}
+.callout b{display:block;font-size:1.05rem;margin-bottom:6px}
+.callout p{margin:0;opacity:.95}
+.callout a{color:#fff}
+/* Seri kutusu ve önceki/sonraki */
+.series{margin:32px 0;padding:20px 22px;border-radius:18px;border:1.5px solid var(--cran-soft);background:#fff}
+.series b{display:block;color:var(--cran-deep);margin-bottom:8px}
+.series ol{margin:0;padding-left:22px}
+.series li{margin:4px 0}
+.series a{color:var(--ink);text-decoration:none;font-weight:600}.series a:hover{color:var(--cran-deep);text-decoration:underline}
+.series [aria-current=page]{color:var(--cran-deep);font-weight:800}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 0}
+.pager a{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);text-decoration:none;min-height:44px}
+.pager a:hover{border-color:var(--cran)}
+.pager small{color:var(--muted);font-weight:600}
+.pager span{font-weight:700;color:var(--cran-deep);line-height:1.3}
+.pager .nx{text-align:right;grid-column:2}
+/* Paylaş */
+.share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:30px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+.share b{margin-right:4px;font-size:.95rem}
+.share a,.share button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 .9rem var(--f);text-decoration:none;cursor:pointer}
+.share a:hover,.share button:hover{border-color:var(--cran);color:var(--cran-deep)}
+.share svg{width:18px;height:18px}
+/* Blog anasayfası: başlangıç rehberleri */
+.featured{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;margin:28px 0 8px;list-style:none;padding:0}
+.featured a{display:grid;grid-template-rows:auto 1fr;height:100%;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;background:linear-gradient(150deg,#17458F,#0067C8);box-shadow:0 20px 44px -28px rgba(0,40,110,.6);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.featured a:hover{transform:translateY(-3px)}
+.featured img{width:100%;height:auto;display:block;aspect-ratio:1200/630;object-fit:cover}
+.featured div{padding:20px 24px 24px}
+.featured small{font-weight:700;opacity:.85;letter-spacing:.02em}
+.featured h2{margin:6px 0 6px;font-size:1.4rem;line-height:1.25}
+.featured p{margin:0;opacity:.92;font-size:.96rem}
+.featured li:nth-child(2) a{background:linear-gradient(150deg,var(--cran-deep),var(--cran))}
+@media (prefers-reduced-motion:reduce){.featured a{transition:none}}
+@media (max-width:600px){.pager{grid-template-columns:1fr}.pager .nx{grid-column:1}.people li{padding:16px}}
 @media (max-width:600px){.card .thumb{width:calc(100% + 40px);margin:-20px -20px 6px}main{padding:28px 0 52px}.lg{width:120px}.cards{grid-template-columns:1fr;gap:14px}.card a{padding:20px}.hdr nav a{padding:10px 10px}body{font-size:16.5px}}
 @media (prefers-reduced-motion:reduce){.card a{transition:none}}
 </style>
@@ -115,15 +186,18 @@ figure{margin:28px 0}figure img{display:block;max-width:100%;max-height:560px;wi
   <nav aria-label="Site"><a href="/">Anasayfa</a><a href="/blog/" aria-current="page">Blog</a><a href="/en/blog/rotaract-nedir-nasil-katilirim.html" lang="en">EN</a></nav>
 </div></header>
 
-<main id="main"><div class="wrap narrow">
-  <nav class="crumbs" aria-label="Konum"><a href="/">Anasayfa</a> › <a href="/blog/">Blog</a></nav>
-  <article>
-    <span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span>
-    <h1>Ankara’da Rotaract: Anıttepe Rotaract’a nasıl katılırsın?</h1>
-    <p class="meta">Ankara Anıttepe Rotaract Kulübü · <time datetime="2026-11-23">23 Kasım 2026</time> · güncellendi <time datetime="2026-11-29">29 Kasım 2026</time> · 3 dk okuma</p>
-    <figure class="hero"><img src="/assets/blog/rotaract-nedir-nasil-katilirim.webp" alt="Ankara’da Rotaract: Anıttepe Rotaract’a nasıl katılırsın?" width="1200" height="630" fetchpriority="high" decoding="async"></figure>
+<div class="progress" aria-hidden="true"><i></i></div>
+<main id="main"><div class="wrap post-grid">
+  <article class="post">
+    <nav class="crumbs" aria-label="Konum"><a href="/">Anasayfa</a> › <a href="/blog/">Blog</a></nav>
+    <header class="post-head">
+      <span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span>
+      <h1>Ankara’da Rotaract: Anıttepe Rotaract’a nasıl katılırsın?</h1>
+      <p class="meta"><span>Ankara Anıttepe Rotaract Kulübü</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><time datetime="2026-11-23">23 Kasım 2026</time> · güncellendi <time datetime="2026-11-29">29 Kasım 2026</time></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>3 dk okuma</span></p>
+    </header>
+    <figure class="hero"><img src="/assets/blog/rotaract-nedir-nasil-katilirim.webp" alt="Ankara’da Rotaract: Anıttepe Rotaract’a nasıl katılırsın?" width="2400" height="1260" fetchpriority="high" decoding="async"></figure>
     <div class="tldr"><b>Kısaca</b><p>Ankara Anıttepe Rotaract Kulübü, Kasım 1996’dan beri Ankara’da çalışan, Rotary Bölge 2430’a bağlı topluluk tabanlı bir Rotaract kulübüdür. İki haftada bir perşembe akşamı 19.30’da toplanırız. Üyelik beş adımdan oluşur: misafir ol, Rotary’yi tanı, 5 toplantıya katıl, başvur ve rozet töreniyle üye ol.</p></div>
-    <nav class="toc" aria-labelledby="toc-h"><b id="toc-h">Bu yazıda</b><ol><li><a href="#bizde-bir-rotaract-donemi">Bizde bir Rotaract dönemi</a></li><li><a href="#bes-adimda-uyelik">Beş adımda üyelik</a></li><li><a href="#katilmadan-once-bilmen-gerekenler">Katılmadan önce bilmen gerekenler</a></li><li><a href="#sss">Sık sorulan sorular</a></li></ol></nav>
+    <nav class="toc" aria-label="Bu yazıda"><b>Bu yazıda</b><ol><li><a href="#bizde-bir-rotaract-donemi">Bizde bir Rotaract dönemi</a></li><li><a href="#bes-adimda-uyelik">Beş adımda üyelik</a></li><li><a href="#katilmadan-once-bilmen-gerekenler">Katılmadan önce bilmen gerekenler</a></li><li><a href="#sss">Sık sorulan sorular</a></li></ol></nav>
     <div class="prose"><p>Rotary International, genç yetişkinlere topluma hizmet etme ve liderlik becerilerini geliştirme fırsatı sunmak için Ocak 1968’de Rotaract programını onayladı. İlk Rotaract kulübü 13 Mart 1968’de ABD’nin Charlotte kentinde resmen tanındı. Bugün dünyanın her yerinde 18 yaş ve üzerindeki gençler Rotaract kulüplerinde topluluk liderleriyle fikir alışverişi yapıyor, liderlik ve mesleki becerilerini geliştiriyor ve hizmet ederken eğleniyor.</p>
 <h2 id="bizde-bir-rotaract-donemi">Bizde bir Rotaract dönemi</h2>
 <p>İki haftada bir perşembe akşamı 19.30’da toplanıyoruz. Toplantılarda projelerimizi planlıyor, konuklarımızı dinliyor ve kulübün gündemini birlikte belirliyoruz. Dönem boyunca hizmet projeleri, farkındalık çalışmaları ve Ocakbaşı adını verdiğimiz samimi sohbet buluşmaları yapıyoruz.</p>
@@ -136,11 +210,25 @@ figure{margin:28px 0}figure img{display:block;max-width:100%;max-height:560px;wi
 <p>Rotaract’ı hiç bilmiyorsan önce <a href="/blog/rotaract-nedir.html">Rotaract nedir?</a> rehberimize göz at. Yaş ve aidat gibi sorular için <a href="/blog/rotaract-uyelik-sartlari-ve-yas-siniri.html">Rotaract üyelik şartları ve yaş sınırı</a>, bir dönemde neler yaptığımızı görmek için <a href="/blog/rotaract-ne-is-yapar-proje-ornekleri.html">proje örneklerimiz</a> yazılarını okuyabilirsin. Kulübümüzün 30 yıllık hikâyesi ise <a href="/blog/anittepe-rotaract-ta-30-yil.html">Anıttepe Rotaract’ta 30 yıl</a> yazısında.</p></div>
     <section class="faq" aria-labelledby="sss"><h2 id="sss">Sık sorulan sorular</h2><details><summary>Ankara’da Rotaract kulübü var mı?</summary><p>Evet. Ankara’da Rotary Bölge 2430’a bağlı birçok Rotaract kulübü var. Ankara Anıttepe Rotaract Kulübü bunlardan biri ve 1996’dan beri çalışıyor.</p></details><details><summary>Anıttepe Rotaract ne zaman toplanıyor?</summary><p>İki haftada bir perşembe akşamı 19.30’da. Sıradaki toplantının tarihi anasayfamızda yazar.</p></details><details><summary>Üye olmak için kaç toplantıya katılmam gerekir?</summary><p>Başvurudan önce misafir olarak 5 toplantıya katılmanı bekliyoruz; böylece kulübü ve projeleri tanımış olursun.</p></details><details><summary>Kimler üye olabilir?</summary><p>Kulübümüz ağırlıklı olarak 18–30 yaş arası öğrenci ve çalışan gençlerden oluşur.</p></details></section>
     <a class="btn" href="/#basvuru">Misafir olarak katıl</a>
+    <nav class="series" aria-label="Rotaract rehberi serisi"><b>Rotaract rehberi serisi</b><ol><li><a href="/blog/rotaract-nedir.html">Rotaract nedir? Amacı, tarihi ve üyeliği: 2026 rehberi</a></li><li><a href="/blog/rotary-ve-rotaract-farki.html">Rotary ve Rotaract arasındaki fark nedir?</a></li><li><a href="/blog/rotaract-uyelik-sartlari-ve-yas-siniri.html">Rotaract üyelik şartları, yaş sınırı ve aidat (2026)</a></li><li><a href="/blog/interact-nedir.html">Interact nedir? 12–18 yaş için Rotary kulübü</a></li><li><a href="/blog/rotaract-ne-is-yapar-proje-ornekleri.html">Rotaract ne iş yapar? Gerçek proje örnekleriyle</a></li><li><a href="/blog/rotaract-in-faydalari.html">Rotaract’ın faydaları: liderlik, kariyer ve dostluk</a></li><li><a href="/blog/dunya-rotaract-haftasi.html">Dünya Rotaract Haftası nedir, ne zaman kutlanır?</a></li><li aria-current="page">Ankara’da Rotaract: Anıttepe Rotaract’a nasıl katılırsın?</li><li><a href="/blog/anittepe-rotaract-ta-30-yil.html">Anıttepe Rotaract’ta 30 yıl, 611 toplantı</a></li></ol></nav>
+    <nav class="pager" aria-label="Rotaract rehberi serisi"><a href="/blog/dunya-rotaract-haftasi.html" rel="prev"><small>‹ Önceki</small><span>Dünya Rotaract Haftası nedir, ne zaman kutlanır?</span></a><a class="nx" href="/blog/anittepe-rotaract-ta-30-yil.html" rel="next"><small>Sonraki ›</small><span>Anıttepe Rotaract’ta 30 yıl, 611 toplantı</span></a></nav>
     <aside class="source"><b>Kaynak: Ankara Anıttepe Rotaract</b><a href="https://anitteperotaract.org/#uyelik" target="_blank" rel="noopener">anitteperotaract.org/#uyelik</a></aside>
+    <div class="share"><b>Paylaş</b><a href="https://wa.me/?text=Ankara%E2%80%99da%20Rotaract%3A%20An%C4%B1ttepe%20Rotaract%E2%80%99a%20nas%C4%B1l%20kat%C4%B1l%C4%B1rs%C4%B1n%3F%20https%3A%2F%2Fanitteperotaract.org%2Fblog%2Frotaract-nedir-nasil-katilirim.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.9-2.8-1.2-4.6-4.1-4.7-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.2.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg>WhatsApp</a><button type="button" data-copy="https://anitteperotaract.org/blog/rotaract-nedir-nasil-katilirim.html" data-done="Kopyalandı"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>Bağlantıyı kopyala</span></button><button type="button" data-share hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Paylaş</button></div>
   </article>
-  <section class="more" aria-labelledby="more-h"><h2 id="more-h">Diğer yazılar</h2><ul class="cards"><li class="card" data-src="aa"><a href="/blog/rotaract-nedir.html"><img class="thumb" src="/assets/blog/rotaract-nedir.webp" alt="" width="1200" height="630" loading="lazy" decoding="async"><span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span><h3>Rotaract nedir? Amacı, tarihi ve üyeliği: 2026 rehberi</h3><p>Rotaract, Rotary International’ın 18 yaş ve üzeri gençler için kurduğu hizmet kulübüdür. Tarihi, amacı, kulüp yapısı ve nasıl üye olunacağı tek yazıda.</p><span class="meta">29 Kasım 2026 · 7 dk okuma</span></a></li><li class="card" data-src="aa"><a href="/blog/rotaract-uyelik-sartlari-ve-yas-siniri.html"><img class="thumb" src="/assets/blog/rotaract-uyelik-sartlari-ve-yas-siniri.webp" alt="" width="1200" height="630" loading="lazy" decoding="async"><span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span><h3>Rotaract üyelik şartları, yaş sınırı ve aidat (2026)</h3><p>“18–30” kuralı hâlâ geçerli mi? Yaş sınırı, aidat, kulüp türleri ve üyelik süreci hakkında güncel bilgiler.</p><span class="meta">29 Kasım 2026 · 5 dk okuma</span></a></li><li class="card" data-src="aa"><a href="/blog/rotaract-in-faydalari.html"><img class="thumb" src="/assets/blog/rotaract-in-faydalari.webp" alt="" width="1200" height="630" loading="lazy" decoding="async"><span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span><h3>Rotaract’ın faydaları: liderlik, kariyer ve dostluk</h3><p>Rotaract’a katılmak için yedi neden: gerçek sorumluluk, gerçek projeler ve ömür boyu dostluklar.</p><span class="meta">29 Kasım 2026 · 4 dk okuma</span></a></li></ul></section>
-</div></main>
+  <aside class="toc-side"><nav class="toc" aria-label="Bu yazıda"><b>Bu yazıda</b><ol><li><a href="#bizde-bir-rotaract-donemi">Bizde bir Rotaract dönemi</a></li><li><a href="#bes-adimda-uyelik">Beş adımda üyelik</a></li><li><a href="#katilmadan-once-bilmen-gerekenler">Katılmadan önce bilmen gerekenler</a></li><li><a href="#sss">Sık sorulan sorular</a></li></ol></nav></aside>
+</div>
+<div class="wrap narrow"><section class="more" aria-labelledby="more-h"><h2 id="more-h">Diğer yazılar</h2><ul class="cards"><li class="card" data-src="aa"><a href="/blog/rotaract-nedir.html"><img class="thumb" src="/assets/blog/rotaract-nedir.webp" alt="" width="2400" height="1260" loading="lazy" decoding="async"><span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span><h3>Rotaract nedir? Amacı, tarihi ve üyeliği: 2026 rehberi</h3><p>Rotaract, Rotary International’ın 18 yaş ve üzeri gençler için kurduğu hizmet kulübüdür. Tarihi, amacı, kulüp yapısı ve nasıl üye olunacağı tek yazıda.</p><span class="meta">29 Kasım 2026 · 7 dk okuma</span></a></li><li class="card" data-src="aa"><a href="/blog/rotaract-uyelik-sartlari-ve-yas-siniri.html"><img class="thumb" src="/assets/blog/rotaract-uyelik-sartlari-ve-yas-siniri.webp" alt="" width="2400" height="1260" loading="lazy" decoding="async"><span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span><h3>Rotaract üyelik şartları, yaş sınırı ve aidat (2026)</h3><p>“18–30” kuralı hâlâ geçerli mi? Yaş sınırı, aidat, kulüp türleri ve üyelik süreci hakkında güncel bilgiler.</p><span class="meta">29 Kasım 2026 · 5 dk okuma</span></a></li><li class="card" data-src="aa"><a href="/blog/rotaract-in-faydalari.html"><img class="thumb" src="/assets/blog/rotaract-in-faydalari.webp" alt="" width="2400" height="1260" loading="lazy" decoding="async"><span class="src-chip" style="--c:#D41367">Ankara Anıttepe Rotaract</span><h3>Rotaract’ın faydaları: liderlik, kariyer ve dostluk</h3><p>Rotaract’a katılmak için yedi neden: gerçek sorumluluk, gerçek projeler ve ömür boyu dostluklar.</p><span class="meta">29 Kasım 2026 · 4 dk okuma</span></a></li></ul></section></div></main>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Ankara’da Rotaract: Anıttepe Rotaract’a nasıl katılırsın?","description":"Ankara’da bir Rotaract kulübüne katılmak isteyenler için: toplantılarımız, dönemimiz ve beş adımda Anıttepe Rotaract üyeliği.","datePublished":"2026-11-23","dateModified":"2026-11-29","inLanguage":"tr","url":"https://anitteperotaract.org/blog/rotaract-nedir-nasil-katilirim.html","mainEntityOfPage":"https://anitteperotaract.org/blog/rotaract-nedir-nasil-katilirim.html","image":["https://anitteperotaract.org/assets/blog/rotaract-nedir-nasil-katilirim.jpg"],"author":{"@type":"Organization","@id":"https://anitteperotaract.org/#org","name":"Ankara Anıttepe Rotaract Kulübü","url":"https://anitteperotaract.org/","logo":"https://anitteperotaract.org/assets/icons/icon-192.png"},"publisher":{"@type":"Organization","@id":"https://anitteperotaract.org/#org","name":"Ankara Anıttepe Rotaract Kulübü","url":"https://anitteperotaract.org/","logo":"https://anitteperotaract.org/assets/icons/icon-192.png"},"keywords":"rotaract ankara, ankara rotaract kulübü, anıttepe rotaract, rotaract nasıl üye olunur","isBasedOn":"https://anitteperotaract.org/#uyelik"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Anasayfa","item":"https://anitteperotaract.org/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://anitteperotaract.org/blog/"},{"@type":"ListItem","position":3,"name":"Ankara’da Rotaract: Anıttepe Rotaract’a nasıl katılırsın?","item":"https://anitteperotaract.org/blog/rotaract-nedir-nasil-katilirim.html"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Ankara’da Rotaract kulübü var mı?","acceptedAnswer":{"@type":"Answer","text":"Evet. Ankara’da Rotary Bölge 2430’a bağlı birçok Rotaract kulübü var. Ankara Anıttepe Rotaract Kulübü bunlardan biri ve 1996’dan beri çalışıyor."}},{"@type":"Question","name":"Anıttepe Rotaract ne zaman toplanıyor?","acceptedAnswer":{"@type":"Answer","text":"İki haftada bir perşembe akşamı 19.30’da. Sıradaki toplantının tarihi anasayfamızda yazar."}},{"@type":"Question","name":"Üye olmak için kaç toplantıya katılmam gerekir?","acceptedAnswer":{"@type":"Answer","text":"Başvurudan önce misafir olarak 5 toplantıya katılmanı bekliyoruz; böylece kulübü ve projeleri tanımış olursun."}},{"@type":"Question","name":"Kimler üye olabilir?","acceptedAnswer":{"@type":"Answer","text":"Kulübümüz ağırlıklı olarak 18–30 yaş arası öğrenci ve çalışan gençlerden oluşur."}}]}]}</script>
+<script>
+(()=>{const bar=document.querySelector(".progress"),art=document.querySelector(".post");let q=0;
+const upd=()=>{q=0;const r=art.getBoundingClientRect(),h=r.height-innerHeight;bar.style.setProperty("--p",Math.min(1,Math.max(0,h>0?-r.top/h:1)))};
+addEventListener("scroll",()=>{if(!q)q=requestAnimationFrame(upd)},{passive:true});upd();
+const side=[...document.querySelectorAll(".toc-side a")];if(side.length&&"IntersectionObserver"in window){const map=new Map(side.map(a=>[a.hash.slice(1),a]));
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){side.forEach(a=>a.removeAttribute("aria-current"));map.get(e.target.id)?.setAttribute("aria-current","true")}}),{rootMargin:"-90px 0px -70% 0px"});
+map.forEach((a,id)=>{const el=document.getElementById(id);if(el)io.observe(el)})}
+document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);const s=b.querySelector("span"),o=s.textContent;s.textContent=b.dataset.done;setTimeout(()=>s.textContent=o,1800)}catch(e){prompt("",b.dataset.copy)}}));
+const sh=document.querySelector("[data-share]");if(sh&&navigator.share){sh.hidden=false;sh.addEventListener("click",()=>navigator.share({title:document.title,url:location.href}).catch(()=>{}))}})();
+</script>
 <footer class="ftr"><div class="wrap"><span>© 2026 Ankara Anıttepe Rotaract Kulübü · 1996'dan beri</span><a href="/">anitteperotaract.org</a></div></footer>
 </body>
 </html>

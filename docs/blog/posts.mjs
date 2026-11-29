@@ -7,8 +7,10 @@ export const SOURCES = {
 };
 
 import { SEO_POSTS } from "./posts-seo.mjs";
+import { ROTARY_POSTS } from "./posts-rotary.mjs";
 
 export const POSTS = [
+  ...ROTARY_POSTS,
   ...SEO_POSTS,
   {
     slug: "rotary-nin-hikayesi", source: "ri", date: "2026-11-29", minutes: 3,
@@ -303,3 +305,10 @@ export const POSTS = [
     },
   },
 ];
+
+// Seriler: yazının alt kısmında seri listesi ve önceki/sonraki bağlantıları gösterilir
+const SERIES = {
+  rotary: { "rotary-nin-hikayesi": 3, "rotary-nin-amaci-ve-hizmet-yollari": 6, "rotary-nin-calisma-alanlari": 7, "dort-yonlu-ozdenetim": 8, "cocuk-felcine-son": 9 },
+  rotaract: { "rotaract-nedir": 1, "rotary-ve-rotaract-farki": 2, "rotaract-uyelik-sartlari-ve-yas-siniri": 3, "interact-nedir": 4, "rotaract-ne-is-yapar-proje-ornekleri": 5, "rotaract-in-faydalari": 6, "dunya-rotaract-haftasi": 7, "rotaract-nedir-nasil-katilirim": 8, "anittepe-rotaract-ta-30-yil": 9 },
+};
+for (const [series, map] of Object.entries(SERIES)) for (const [slug, order] of Object.entries(map)) { const p = POSTS.find(x => x.slug === slug); if (p && !p.series) Object.assign(p, { series, order }); }

@@ -84,4 +84,20 @@ export const IMAGES = {
     tr: [[0, P.toplanti, ...meet.tr], [2, P.bordo, "Bordo gecesinde bir araya gelen Rotaractörler ve Rotaryenler", "Kulüp hizmeti ve dostluk: Bordo gecesi."]],
     en: [[0, P.toplanti, ...meet.en], [2, P.bordo, "Rotaractors and Rotarians together at the Bordo night", "Club service and fellowship: the Bordo night."]],
   },
+  "rotary-nedir": {
+    tr: [["Rotary ailesi: Interact, Rotaract ve Rotary", P.toplanti, ...meet.tr]],
+    en: [["The Rotary family", P.toplanti, ...meet.en]],
+  },
+  "rotary-vakfi": {
+    tr: [["Rotaract kulüpleri Vakıfla nasıl çalışır?", P.polio, "End Polio Now ve Ankara Anıttepe Rotaract logoları", "Dünya Çocuk Felci Günü’nde Rotary’nin kampanyasını destekledik."]],
+    en: [["Paul Harris Fellow", P.polio, "End Polio Now and Ankara Anıttepe Rotaract logos", "We supported Rotary’s campaign on World Polio Day."]],
+  },
+  "turkiyede-rotary": {
+    tr: [["Ankara’da Rotaract", P.merhaba, ...party.tr]],
+    en: [["Rotaract in Ankara", P.merhaba, ...party.en]],
+  },
+  "rotary-nin-kuruculari": {
+    tr: [["İlk yıllar: dostluktan hizmete", P.tarihce, ...tl.tr]],
+    en: [["The early years", P.tarihce, ...tl.en]],
+  },
 };

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { POSTS, SOURCES } from "./posts.mjs";
+import { IMAGES } from "./images.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SITE = "https://anitteperotaract.org";
@@ -12,6 +13,15 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 const MONTHS = { tr: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] };
 const fmtDate = (iso, l) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[l][m - 1]} ${y}`; };
 for (const p of POSTS) { const f = `/assets/blog/${p.slug}`; if (p.hero === true || (!p.hero && fs.existsSync(path.join(ROOT, f + ".webp")))) { p.hero = f + ".webp"; p.og = p.og || f + ".jpg"; } }
+// Yazı içi görseller (images.mjs): ilgili h2 bölümünün sonuna eklenir
+for (const p of POSTS) for (const l of ["tr", "en"]) for (const [at, src, alt, cap] of (IMAGES[p.slug] || {})[l] || []) {
+  const body = p[l].body, h2 = body.map((x, i) => x[0] === "h2" ? i : -1).filter(i => i >= 0);
+  if (at === -1) { body.splice(h2[0] ?? body.length, 0, ["img", src, alt, cap]); continue; }
+  const start = typeof at === "number" ? h2[at] : body.findIndex(x => x[0] === "h2" && x[1] === at);
+  if (start == null || start < 0) throw new Error(`görsel yeri bulunamadı: ${p.slug} ${l} ${at}`);
+  let end = body.findIndex((x, i) => i > start && x[0] === "h2"); if (end < 0) end = body.length;
+  body.splice(end, 0, ["img", src, alt, cap]);
+}
 const posts = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
 // Görsel boyutları (width/height yerleşim kaymasını önler): JPEG, PNG ve WebP başlıklarından okunur
 function imgSize(file) {
@@ -93,7 +103,7 @@ article .meta{color:var(--muted);font-size:.9rem;margin:0 0 28px}
 .btn:hover{background:var(--cran-deep)}
 .more{margin-top:56px}
 .crumbs{font-size:.9rem;color:var(--muted);margin-bottom:18px}.crumbs a{color:var(--cran-deep);font-weight:600;text-decoration:none;display:inline-flex;min-height:44px;align-items:center}
-figure{margin:28px 0}figure img{display:block;max-width:100%;width:auto;margin:0 auto;height:auto;border-radius:18px;background:var(--bg-2)}figcaption{font-size:.88rem;color:var(--muted);margin-top:8px}
+figure{margin:28px 0}figure img{display:block;max-width:100%;max-height:560px;width:auto;margin:0 auto;height:auto;object-fit:contain;border-radius:18px;background:var(--bg-2)}figcaption{font-size:.88rem;color:var(--muted);margin-top:8px}
 .hero{margin:6px 0 26px}.hero img{border-radius:22px;width:100%}
 .tldr{margin:0 0 26px;padding:18px 22px;border-radius:18px;background:var(--cran-soft);border:1px solid #F6C9DC}.tldr b{color:var(--cran-deep)}.tldr p{margin:4px 0 0}
 .toc{margin:0 0 28px;padding:18px 22px;border-radius:18px;border:1px solid var(--line)}.toc ol{margin:8px 0 0;padding-left:20px}.toc li{margin:4px 0}.toc a{color:var(--cran-deep);font-weight:600;text-decoration:none}.toc a:hover{text-decoration:underline}
@@ -240,6 +250,8 @@ function homeSection(l) {
       #blog .bl-cards{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
       #blog .bl-cards a{display:flex;flex-direction:column;gap:10px;height:100%;padding:24px;border-radius:22px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--ink);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
       #blog .bl-cards a:hover{transform:translateY(-3px);box-shadow:0 14px 34px -18px rgba(80,0,35,.35)}
+      #blog .bl-thumb{display:block;width:calc(100% + 48px);max-width:none;margin:-24px -24px 6px;height:auto;aspect-ratio:1200/630;object-fit:cover;border-radius:22px 22px 0 0}
+      #blog .bl-cards a{overflow:hidden}
       #blog .bl-cards h3{font-size:1.15rem;line-height:1.3;margin:0}
       #blog .bl-cards p{margin:0;color:var(--muted);font-size:.95rem}
       #blog .bl-cards .more{margin-top:auto;font-weight:700;color:var(--cran-deep);font-size:.92rem}
@@ -253,7 +265,7 @@ function homeSection(l) {
         <span class="kicker">${t.kicker}</span>
         <h2>${t.secTitle}</h2>
       </div>
-      <ul class="bl-cards">${pick.map(p => `<li><a href="${t.base}${p.slug}.html">${chip(p.source, l)}<h3>${esc(p[l].title)}</h3><p>${esc(p[l].excerpt)}</p><span class="more">${t.readMore} →</span></a></li>`).join("")}</ul>
+      <ul class="bl-cards">${pick.map(p => `<li><a href="${t.base}${p.slug}.html">${p.hero ? img(p.hero, "", { cls: "bl-thumb" }) : ""}${chip(p.source, l)}<h3>${esc(p[l].title)}</h3><p>${esc(p[l].excerpt)}</p><span class="more">${t.readMore} →</span></a></li>`).join("")}</ul>
       <p class="bl-all"><a class="btn btn-line" href="${t.base}">${t.allPosts}</a></p>
     </div>
   </section>

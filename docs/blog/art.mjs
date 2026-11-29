@@ -127,6 +127,48 @@ ${[0, 1, 2, 3].map(i => `<circle cx="${[600, 840, 600, 360][i]}" cy="${[70, 320,
 <text x="600" y="430" font-family="Open Sans,Segoe UI,Arial" font-weight="800" font-size="300" fill="${C.cran}" text-anchor="middle" letter-spacing="-10">30</text>
 ${confetti(70, 3)}
 ${person(330, 520, 1, C.deep, C.gold)}${person(870, 520, 1, C.azure, C.gold)}`, C.cran),
+  // ── Yazı içi bilgi görselleri (yazısız; yalnızca yıl ve rakam) ──
+  // Zaman çizelgesi: 1905 Rotary · 1962 Interact · 1968 Rotaract · 2019 üyelik türü · 2020 yaş sınırı
+  "info-tarihce": () => {
+    const Y = [["1905", C.royal, "wheel"], ["1962", C.azure, "sprout"], ["1968", C.cran, "people"], ["2019", C.gold, "badge"], ["2020", C.mint, "open"]];
+    const ic = (k, x, y) => ({
+      wheel: `<circle cx="${x}" cy="${y}" r="26" fill="none" stroke="#fff" stroke-width="7"/><circle cx="${x}" cy="${y}" r="8" fill="#fff"/>${[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return `<line x1="${x + 8 * Math.cos(a)}" y1="${y + 8 * Math.sin(a)}" x2="${x + 34 * Math.cos(a)}" y2="${y + 34 * Math.sin(a)}" stroke="#fff" stroke-width="6"/>`; }).join("")}`,
+      sprout: `<path d="M${x} ${y + 26} V${y - 4}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${x} ${y + 4} Q${x - 30} ${y} ${x - 32} ${y - 26} Q${x - 4} ${y - 22} ${x} ${y + 2}Z" fill="#fff"/><path d="M${x} ${y - 4} Q${x + 30} ${y - 10} ${x + 32} ${y - 34} Q${x + 4} ${y - 30} ${x} ${y - 6}Z" fill="#fff"/>`,
+      people: `${person(x - 16, y + 30, .5, "#fff")}${person(x + 16, y + 30, .5, "#fff")}`,
+      badge: `${star(x, y, 30, "#fff")}`,
+      open: `<path d="M${x - 26} ${y} h40 m-14 -16 l16 16 -16 16" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x + 24}" cy="${y}" r="6" fill="#fff"/>`,
+    })[k];
+    return frame([C.cream, C.soft], `<line x1="140" y1="330" x2="1060" y2="330" stroke="${C.ink}" stroke-width="6" stroke-linecap="round" opacity=".18"/>` +
+      Y.map(([yr, c, k], i) => { const x = 160 + i * 220; return `<circle cx="${x}" cy="330" r="62" fill="${c}"/>${ic(k, x, 330)}<text x="${x}" y="${i % 2 ? 470 : 230}" font-family="Open Sans,Segoe UI,Arial" font-weight="800" font-size="46" fill="${C.ink}" text-anchor="middle">${yr}</text>`; }).join(""), C.cran);
+  },
+  // Interact rakamları: kulüp, üye, ülke
+  "info-interact": () => {
+    const N = [["14 911", C.azure, "club"], ["342 953", C.cran, "people"], ["145", C.mint, "globe"]];
+    const ic = (k, x, y) => ({
+      club: `<rect x="${x - 34}" y="${y - 10}" width="68" height="46" rx="6" fill="#fff"/><path d="M${x - 44} ${y - 8} L${x} ${y - 40} L${x + 44} ${y - 8}Z" fill="#fff"/>`,
+      people: `${person(x - 22, y + 34, .55, "#fff")}${person(x + 22, y + 34, .55, "#fff")}${person(x, y + 40, .6, "#fff")}`,
+      globe: `<circle cx="${x}" cy="${y}" r="36" fill="none" stroke="#fff" stroke-width="6"/><ellipse cx="${x}" cy="${y}" rx="14" ry="36" fill="none" stroke="#fff" stroke-width="5"/><line x1="${x - 36}" y1="${y}" x2="${x + 36}" y2="${y}" stroke="#fff" stroke-width="5"/>`,
+    })[k];
+    return frame([C.sky, "#E9F7F1"], N.map(([n, c, k], i) => { const x = 230 + i * 370; return `<rect x="${x - 150}" y="150" width="300" height="330" rx="34" fill="#fff" stroke="${c}" stroke-width="4"/><circle cx="${x}" cy="260" r="70" fill="${c}"/>${ic(k, x, 260)}<text x="${x}" y="420" font-family="Open Sans,Segoe UI,Arial" font-weight="800" font-size="${n.length > 5 ? 56 : 64}" fill="${C.ink}" text-anchor="middle">${n}</text>`; }).join(""), C.azure);
+  },
+  // Rotary International aidatı: üniversite tabanlı 5 $, topluluk tabanlı 8 $
+  "info-aidat": () => frame([C.cream, "#FFE9D6"], `
+<g font-family="Open Sans,Segoe UI,Arial" font-weight="800" text-anchor="middle">
+<rect x="210" y="140" width="340" height="360" rx="36" fill="#fff" stroke="${C.azure}" stroke-width="5"/>
+<path d="M380 190 L470 230 L380 270 L290 230Z" fill="${C.azure}"/><path d="M330 250 v40 q50 30 100 0 v-40" fill="${C.azure}"/><line x1="470" y1="230" x2="470" y2="285" stroke="${C.azure}" stroke-width="6"/>
+<text x="380" y="420" font-size="110" fill="${C.ink}">$5</text>
+<rect x="650" y="140" width="340" height="360" rx="36" fill="#fff" stroke="${C.cran}" stroke-width="5"/>
+<path d="M700 300 V230 h50 v-40 h50 v60 h50 v50 h50 v0Z" fill="${C.cran}"/><rect x="700" y="290" width="200" height="12" fill="${C.cran}"/>
+<text x="820" y="420" font-size="110" fill="${C.ink}">$8</text>
+</g>`, C.gold),
+  // Dört soru: doğruluk, adalet, iyi niyet ve dostluk, herkese yarar
+  "info-dort-soru": () => {
+    const S = [[C.royal, `<path d="M-26 0 l16 18 l34 -38" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`],
+      [C.azure, `<line x1="0" y1="-34" x2="0" y2="30" stroke="#fff" stroke-width="7"/><line x1="-36" y1="-20" x2="36" y2="-20" stroke="#fff" stroke-width="7"/><path d="M-36 -20 l-14 30 h28z M36 -20 l-14 30 h28z" fill="#fff"/><rect x="-22" y="28" width="44" height="8" rx="4" fill="#fff"/>`],
+      [C.cran, `<path d="M0 30 C-40 6 -40 -24 -18 -28 C-8 -30 -2 -22 0 -16 C2 -22 8 -30 18 -28 C40 -24 40 6 0 30Z" fill="#fff"/>`],
+      [C.mint, `<path d="M-30 24 L-6 0 L8 12 L32 -14" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 -16 h20 v20" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`]];
+    return frame([C.sky, "#EEF3FF"], S.map(([c, g], i) => { const x = 210 + i * 260; return `<rect x="${x - 110}" y="170" width="220" height="290" rx="30" fill="#fff" stroke="${c}" stroke-width="4"/><circle cx="${x}" cy="290" r="72" fill="${c}"/><g transform="translate(${x} 290)">${g}</g><text x="${x}" y="430" font-family="Open Sans,Segoe UI,Arial" font-weight="800" font-size="44" fill="${c}" text-anchor="middle">${i + 1}</text>`; }).join(""), C.royal);
+  },
 };
 
 for (const [slug, fn] of Object.entries(ART)) fs.writeFileSync(path.join(DIR, slug + ".svg"), fn());

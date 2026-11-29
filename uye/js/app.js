@@ -1,6 +1,6 @@
-import * as BP from "./board-plan.js?v=202611291437";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611291437";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611291437";
+import * as BP from "./board-plan.js?v=202611291737";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611291737";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611291737";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -358,6 +358,8 @@ const PAGES = [
   { id: "site", label: "Site düzenleme", show: () => hasRole(me, "pr") || hasRole(me, "sayman") },
   // Anasayfa haberleri: HİTK (ve site sahibi) ekler, düzenler, kaldırır
   { id: "haberler", label: "Anasayfa haberleri", show: () => hasRole(me, "pr") },
+  // Canlı Rotary quiz: HİTK, Sekreter, Başkan (ve site sahibi) başlatır; herkes QR ile telefondan katılır
+  { id: "quiz", label: "Canlı quiz", show: () => can(me, "quiz", "edit") },
   // Geçmiş dönem başkanları YK-GYK planını yalnızca görüntüler
   { id: "yk-plan", label: "Gelecek Dönem YK-GYK Planı", show: () => !isPlanner() && me?.status === "active" && !!me.past_president }
 ];
@@ -444,7 +446,7 @@ function shell() {
     const t = await store.ensurePlanTerm(); store.setViewTerm(t);
     if (planSub === "takvim" && !(cal2Month >= "2027-07" && cal2Month <= "2028-06")) cal2Month = "2027-07";
     return planFn(v);
-  } : { profil: viewProfile, takvim: viewCalendar, kulupler: viewClubEvents, "kulup-projeleri": viewClubProjects, duyurular: viewAnnounce, uyeler: viewMembers, yoklama: viewAttendance, aidat: viewDues, kasa: viewTreasury, projeler: viewProjects, instagram: viewInstagram, mektup: viewLetter, site: viewSite, haberler: viewNews, arsiv: viewArchive, yukle: viewUpload, bagislar: viewDonations, "proje-formlari": viewProjectForms, "wa-toplanti": viewWaMeeting, "wa-aidat": viewWaDues, plan: viewBoardPlan, "yk-plan": v => viewBoardPlan(v, true) }[id];
+  } : { profil: viewProfile, takvim: viewCalendar, kulupler: viewClubEvents, "kulup-projeleri": viewClubProjects, duyurular: viewAnnounce, uyeler: viewMembers, yoklama: viewAttendance, aidat: viewDues, kasa: viewTreasury, projeler: viewProjects, instagram: viewInstagram, mektup: viewLetter, site: viewSite, haberler: viewNews, quiz: viewQuiz, arsiv: viewArchive, yukle: viewUpload, bagislar: viewDonations, "proje-formlari": viewProjectForms, "wa-toplanti": viewWaMeeting, "wa-aidat": viewWaDues, plan: viewBoardPlan, "yk-plan": v => viewBoardPlan(v, true) }[id];
   fn(view).catch(e => { view.innerHTML = `<div class="err">${esc(e.message)}</div>`; });
   labelTables(view);
   new MutationObserver(() => labelTables(view)).observe(view, { childList: true, subtree: true });
@@ -1951,6 +1953,125 @@ async function newsImage(file) {
   return c.toDataURL("image/jpeg", 0.84);
 }
 let newsDraft = null;
+/* ---------------- Canlı quiz (sunucu ekranı) ---------------- */
+let quizTimer = 0, quizChan = null;
+const QZ_CATS = [["aa", "Anıttepe Rotaract"], ["rotary", "Rotary"], ["rotaract", "Rotaract"]];
+const QZ_LV = [[1, "Kolay"], [2, "Orta"], [3, "Zor"]];
+const QZ_SHAPES = ['<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3 28 27H2z" fill="#fff"/></svg>', '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2 28 15 15 28 2 15z" fill="#fff"/></svg>', '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#fff"/></svg>', '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="3" width="24" height="24" rx="3" fill="#fff"/></svg>'];
+const quizStop = () => { clearInterval(quizTimer); quizTimer = 0; if (quizChan) { quizChan.close(); quizChan = null; } };
+async function viewQuiz(v) {
+  quizStop();
+  const saved = (() => { try { return JSON.parse(sessionStorage.getItem("quiz-oyun") || "null"); } catch { return null; } })();
+  if (saved?.id) return quizStage(v, saved.id);
+  let pool = {};
+  try { pool = await store.quizPool(); } catch (e) { v.innerHTML = header("Canlı quiz") + `<div class="card"><p class="err" style="margin:0">${esc(e.message)}</p></div>`; return; }
+  const pref = (() => { try { return JSON.parse(localStorage.getItem("quiz-ayar") || "null"); } catch { return null; } })() || { cats: ["aa", "rotary", "rotaract"], levels: [1, 2], count: 10, seconds: 20 };
+  const total = Object.values(pool).reduce((x, y) => x + y, 0);
+  v.innerHTML = header("Canlı quiz", "Rotary bilgi yarışması: oyunu oluştur, ekrana yansıt; herkes QR kodu okutup adını yazarak telefonundan yanıtlasın.") + `
+    <form class="card qz-setup" id="qz-f">
+      <fieldset><legend>Kategoriler</legend><div class="qz-chips">${QZ_CATS.map(([k, l]) => `<label class="qz-chip"><input type="checkbox" name="cat" value="${k}" ${pref.cats.includes(k) ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></fieldset>
+      <fieldset><legend>Zorluk</legend><div class="qz-chips">${QZ_LV.map(([k, l]) => `<label class="qz-chip"><input type="checkbox" name="lv" value="${k}" ${pref.levels.includes(k) ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></fieldset>
+      <div class="grid g2">
+        <label class="f">Soru sayısı<select name="count">${[5, 8, 10, 12, 15, 20, 25, 30].map(n => `<option ${n === pref.count ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label class="f">Cevaplama süresi<select name="seconds">${[10, 15, 20, 30, 45, 60].map(n => `<option value="${n}" ${n === pref.seconds ? "selected" : ""}>${n} saniye</option>`).join("")}</select></label>
+      </div>
+      <p class="muted qz-avail" id="qz-av" role="status"></p>
+      <button class="btn" id="qz-go">Oyunu oluştur</button>
+      <p class="muted" style="margin:0">Havuzda toplam ${total} soru var. Her oyunda seçtiğin kategori ve zorluklardan rastgele sorular gelir.</p>
+    </form>`;
+  const f = document.getElementById("qz-f"), av = document.getElementById("qz-av"), go = document.getElementById("qz-go");
+  const read = () => ({ cats: [...f.querySelectorAll("[name=cat]:checked")].map(x => x.value), levels: [...f.querySelectorAll("[name=lv]:checked")].map(x => +x.value), count: +f.count.value, seconds: +f.seconds.value });
+  const upd = () => { const o = read(); const n = o.cats.reduce((s, c) => s + o.levels.reduce((t, l) => t + (pool[c + ":" + l] || 0), 0), 0); av.textContent = !o.cats.length ? "En az bir kategori seç." : !o.levels.length ? "En az bir zorluk seç." : `Bu seçimle ${n} soru var${n < o.count ? `; oyunda ${n} soru sorulacak` : ""}.`; go.disabled = !o.cats.length || !o.levels.length || n < 3; };
+  f.onchange = upd; upd();
+  f.onsubmit = async e => {
+    e.preventDefault(); const o = read(); go.disabled = true; go.textContent = "Oluşturuluyor…";
+    try { localStorage.setItem("quiz-ayar", JSON.stringify(o)); } catch {}
+    try { const g = await store.quizCreate(o); try { sessionStorage.setItem("quiz-oyun", JSON.stringify({ id: g.id })); } catch {} quizStage(v, g.id); }
+    catch (er) { fail(er); go.disabled = false; go.textContent = "Oyunu oluştur"; }
+  };
+}
+async function quizStage(v, id) {
+  let s;
+  try { s = await store.quizHost(id); } catch (e) { try { sessionStorage.removeItem("quiz-oyun"); } catch {} fail(e); return viewQuiz(v); }
+  const joinUrl = `${location.origin}/quiz/?k=${s.code}`;
+  let qrSvg = "";
+  try { const qrcode = (await import("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm")).default; const qr = qrcode(0, "M"); qr.addData(joinUrl); qr.make(); qrSvg = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch { qrSvg = ""; }
+  v.innerHTML = header("Canlı quiz", `Oyun kodu ${s.code}`, `<button class="btn ghost sm" id="qz-fs">Tam ekran</button><button class="btn danger sm" id="qz-end">Oyunu kapat</button>`) + `<div class="qz-stage" id="qz-st"></div>`;
+  const st = document.getElementById("qz-st");
+  quizChan = store.quizChannel(s.code);
+  let busy = false, autoRevealed = -1, lastKey = "", deadline = 0;
+  document.getElementById("qz-fs").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : st.requestFullscreen?.())?.catch?.(() => {});
+  document.getElementById("qz-end").onclick = async () => {
+    if (s.status !== "done" && !confirm("Oyun kapatılsın mı? Oyuncular sonuç ekranına geçer.")) return;
+    try { if (s.status !== "done") { await store.quizAction("end", id); quizChan?.ping(); } } catch {}
+    quizStop(); try { sessionStorage.removeItem("quiz-oyun"); } catch {} viewQuiz(v);
+  };
+  const act = async (name, nick) => { if (busy) return; busy = true; try { s = await store.quizAction(name, id, nick); quizChan?.ping(); draw(true); } catch (e) { fail(e); } busy = false; };
+  const L = ["A", "B", "C", "D"];
+  const board = n => `<ol class="qz-board">${s.players.slice(0, n).map((p, i) => `<li><span>${i + 1}. ${esc(p.nick)}</span><b>${p.score}</b></li>`).join("")}</ol>`;
+  function draw(force) {
+    const key = `${s.status}|${s.q_index}`;
+    if (s.status === "question" && s.remaining != null) deadline = performance.now() + s.remaining * 1000;
+    // Lobi ve soru sırasında yalnızca sayaçlar güncellenir; ekran baştan çizilmez
+    if (!force && key === lastKey) {
+      const pc = st.querySelector("#qz-pc"), pl = st.querySelector("#qz-pl"), an = st.querySelector("#qz-an");
+      if (pc) pc.textContent = s.players.length;
+      if (pl) pl.innerHTML = s.players.map(p => `<button type="button" class="qz-nick" data-nick="${esc(p.nick)}" title="Oyundan çıkar">${esc(p.nick)}</button>`).join("") || '<span class="muted">Henüz kimse katılmadı.</span>';
+      if (an) an.textContent = `${s.answered} / ${s.players.length} cevapladı`;
+      bindNicks(); return;
+    }
+    lastKey = key;
+    const q = s.question;
+    if (s.status === "lobby") {
+      st.className = "qz-stage lobby";
+      st.innerHTML = `<div class="qz-join"><div class="qz-qr">${qrSvg || ""}</div><div class="qz-jtext"><p class="qz-kick">Telefonunla QR kodu okut</p><p class="qz-url">${esc(joinUrl.replace(/^https?:\/\//, ""))}</p><p class="qz-code">${s.code.slice(0, 3)} ${s.code.slice(3)}</p><p class="qz-sub">${s.total} soru · soru başına ${s.seconds} saniye</p></div></div>
+        <div class="qz-lobby"><h2><span id="qz-pc">${s.players.length}</span> kişi katıldı</h2><div class="qz-nicks" id="qz-pl"></div><button class="btn qz-big" id="qz-start">Başlat</button></div>`;
+      st.querySelector("#qz-start").onclick = () => { if (!s.players.length && !confirm("Henüz kimse katılmadı. Yine de başlatılsın mı?")) return; act("next"); };
+      draw(false);
+    } else if (s.status === "question") {
+      st.className = "qz-stage play";
+      st.innerHTML = `<div class="qz-top"><span>Soru ${s.q_index + 1} / ${s.total}</span><span class="qz-timer" id="qz-t"></span><span id="qz-an"></span></div>
+        <h2 class="qz-q">${esc(q.q)}</h2>
+        <div class="qz-opts">${q.options.map((o, i) => `<div class="qz-opt" data-i="${i}">${QZ_SHAPES[i]}<span>${esc(o)}</span></div>`).join("")}</div>
+        <div class="qz-act"><button class="btn ghost" id="qz-rev">Cevabı göster</button></div>`;
+      st.querySelector("#qz-rev").onclick = () => act("reveal");
+      draw(false);
+    } else if (s.status === "reveal") {
+      st.className = "qz-stage play";
+      const max = Math.max(1, ...s.counts);
+      st.innerHTML = `<div class="qz-top"><span>Soru ${s.q_index + 1} / ${s.total}</span><span>${s.answered} / ${s.players.length} cevapladı</span></div>
+        <h2 class="qz-q">${esc(q.q)}</h2>
+        <div class="qz-opts reveal">${q.options.map((o, i) => `<div class="qz-opt ${i === q.answer ? "right" : "dim"}" data-i="${i}">${QZ_SHAPES[i]}<span>${esc(o)}</span><em class="qz-bar"><i style="width:${Math.round(s.counts[i] / max * 100)}%"></i><b>${s.counts[i]}</b></em></div>`).join("")}</div>
+        <div class="qz-mid"><div><h3>Sıralama</h3>${board(5)}</div></div>
+        <div class="qz-act"><button class="btn qz-big" id="qz-next">${s.q_index + 1 >= s.total ? "Sonuçları göster" : "Sonraki soru"}</button></div>`;
+      st.querySelector("#qz-next").onclick = () => act("next");
+    } else {
+      st.className = "qz-stage done";
+      const [a1, a2, a3] = s.players;
+      st.innerHTML = `<h2 class="qz-q">Kazananlar</h2><div class="qz-podium">${[[a2, 2], [a1, 1], [a3, 3]].map(([p, n]) => p ? `<div class="qz-p p${n}"><b>${esc(p.nick)}</b><span>${p.score} puan</span><i>${n}</i></div>` : "").join("")}</div>${board(10)}
+        <div class="qz-act"><button class="btn qz-big" id="qz-new">Yeni oyun</button></div>`;
+      st.querySelector("#qz-new").onclick = () => { quizStop(); try { sessionStorage.removeItem("quiz-oyun"); } catch {} viewQuiz(v); };
+    }
+  }
+  function bindNicks() {
+    st.querySelectorAll(".qz-nick").forEach(b => b.onclick = () => { if (confirm(`“${b.dataset.nick}” oyundan çıkarılsın mı?`)) act("kick", b.dataset.nick); });
+  }
+  function tick() {
+    const t = st.querySelector("#qz-t");
+    if (t && s.status === "question") t.textContent = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+  }
+  draw(true);
+  const raf = () => { if (!document.body.contains(st)) return; tick(); requestAnimationFrame(raf); }; raf();
+  quizTimer = setInterval(async () => {
+    if (!document.body.contains(st)) return quizStop();
+    if (busy || s.status === "done" || (s.status === "reveal")) return;
+    try { s = await store.quizHost(id); } catch { return; }
+    // Süre bittiğinde ya da herkes cevapladığında cevap kendiliğinden açılır
+    if (s.status === "question" && autoRevealed !== s.q_index && (s.remaining <= 0 || (s.players.length && s.answered >= s.players.length))) { autoRevealed = s.q_index; return act("reveal"); }
+    draw(false);
+  }, 1000);
+}
+
 async function viewNews(v) {
   if (!newsDraft) {
     v.innerHTML = header("Anasayfa haberleri") + `<div class="card"><p class="muted" style="margin:0">Haberler yükleniyor…</p></div>`;
@@ -2058,7 +2179,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202611291437");
+  const { mountComposer } = await import("./composer.js?v=202611291737");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2067,7 +2188,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202611291437");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202611291737");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

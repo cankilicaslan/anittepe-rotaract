@@ -1,8 +1,8 @@
 // Veri katmanı. Aynı arayüzün iki uygulaması var:
 //  - demo: localStorage (yalnızca bu tarayıcı, güvenlik yok, denemek için)
 //  - supabase: gerçek kimlik doğrulama + Postgres RLS (asıl yetki sınırı orada)
-import { CONFIG } from "./config.js?v=202611291437";
-import { can, hasRole, hasAnyRole } from "./roles.js?v=202611291437";
+import { CONFIG } from "./config.js?v=202611291737";
+import { can, hasRole, hasAnyRole } from "./roles.js?v=202611291737";
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
 // Yerel tarih (toISOString UTC verir; Türkiye UTC+3 olduğu için gece 03.00'ten önce bir önceki günü döndürürdü).
@@ -357,6 +357,7 @@ function demoStore() {
           link: p.getAttribute("href") || "", img: (img?.getAttribute("src") || "").replace(/^(\.\.\/)+/, ""), pos: +((img?.getAttribute("style") || "").match(/50%\s+(\d+)%/)?.[1] ?? 50),
           bg: ((p.querySelector(".art")?.getAttribute("style") || "").match(/background:(linear-gradient\([^;]*\))/) || [])[1] || "" }; });
     },
+    async quizPool() { throw new Error("Canlı quiz demo modunda çalışmaz; gerçek panelde dene."); },
     async publishNews(items) { if (!hasRole(me(), "pr")) throw new Error("Haberleri yalnızca Halkla İlişkiler ve Tanıtım görevlisi düzenler."); S.news = items.map(({ image_data, image_ext, preview, ...it }) => ({ ...it, img: image_data ? "" : it.img })).sort((a, b) => b.date.localeCompare(a.date)); save(); return { status: "yayinlandi" }; },
     async listSiteEdits() { return clone((S.siteEdits ||= []).slice().sort((a, b) => b.created_at.localeCompare(a.created_at))); },
     async siteEdit(body) {
@@ -721,6 +722,13 @@ async function supabaseStore() {
     // Anasayfa haberleri (HİTK): GitHub'daki güncel sayfadan okunur; yayınlanınca TR ve EN sayfa birlikte yazılır
     async listNews() { return (await fn("site-edit", { action: "news_get" })).items || []; },
     async publishNews(items) { return (await fn("site-edit", { action: "news", items })).row; },
+    // Canlı quiz (HİTK, Sekreter, Başkan, site sahibi)
+    async quizPool() { return ok(await sb.rpc("quiz_pool")) || {}; },
+    async quizCreate(o) { return ok(await sb.rpc("quiz_create", { p_count: o.count, p_seconds: o.seconds, p_cats: o.cats, p_levels: o.levels })); },
+    async quizHost(id) { return ok(await sb.rpc("quiz_host_state", { p_game: id })); },
+    async quizAction(action, id, nick) { return ok(await sb.rpc("quiz_" + action, action === "kick" ? { p_game: id, p_nick: nick } : { p_game: id })); },
+    // Oyunculara "durum değişti" sinyali (telefonlar ayrıca 2 sn’de bir kendisi de sorar)
+    quizChannel(code) { const ch = sb.channel("quiz-" + code); ch.subscribe(); return { ping: () => ch.send({ type: "broadcast", event: "state", payload: {} }).catch(() => {}), close: () => sb.removeChannel(ch) }; },
     async saveGuest(g) {
       if (!(g.full_name || "").trim()) throw new Error("Misafirin adını yaz.");
       const row = { full_name: g.full_name.trim(), phone: g.phone || null, email: g.email || null, note: g.note || null };

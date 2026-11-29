@@ -1,6 +1,6 @@
-import * as BP from "./board-plan.js?v=202611291737";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611291737";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611291737";
+import * as BP from "./board-plan.js?v=202611291746";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611291746";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611291746";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -20,6 +20,7 @@ async function notifyClubOfSignup(d) {
   const body = `Üye panelinden yeni bir hesap açıldı ve başkan onayı bekliyor.
 Ad soyad: ${d.full_name}
 Telefon: ${d.phone}
+Doğum tarihi: ${d.birth_date ? new Date(d.birth_date + "T12:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "-"}
 E-posta: ${d.email}
 Tarih: ${new Date().toLocaleString("tr-TR")}
 Onaylamak için üye panelinde Üye listesi > Onay bekleyen hesaplar bölümüne bakın: https://anitteperotaract.org/uye/#uyeler`;
@@ -239,6 +240,7 @@ function authView(tab = "giris", error = "") {
             ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ""}
             <label class="f">Ad soyad<input type="text" name="full_name" autocomplete="name" required></label>
             <label class="f">Telefon<input type="tel" name="phone" autocomplete="tel" placeholder="05xx xxx xx xx" required></label>
+            <label class="f">Doğum tarihi<input type="date" name="birth_date" autocomplete="bday" min="1940-01-01" required></label>
             <label class="f">E-posta<input type="email" name="email" autocomplete="email" required></label>
             <label class="f">Şifre <small>En az 8 karakter</small><input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
             <button class="btn" type="submit">Hesap oluştur</button>
@@ -263,7 +265,8 @@ function authView(tab = "giris", error = "") {
   const sf = document.getElementById("f-signup");
   if (sf) sf.onsubmit = async e => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(sf));
-    if (!d.full_name || !d.phone || !d.email || !d.password) return authView("kayit", "Tüm alanları doldurun.");
+    if (!d.full_name || !d.phone || !d.birth_date || !d.email || !d.password) return authView("kayit", "Tüm alanları doldurun.");
+    { const y = (Date.now() - new Date(d.birth_date)) / 31557600000; if (y < 14 || y > 100) return authView("kayit", "Doğum tarihini kontrol edin."); }
     try {
       me = await store.signUp(d);
       await notifyClubOfSignup(d);
@@ -2179,7 +2182,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202611291737");
+  const { mountComposer } = await import("./composer.js?v=202611291746");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2188,7 +2191,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202611291737");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202611291746");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

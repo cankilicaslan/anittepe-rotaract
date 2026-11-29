@@ -2804,3 +2804,31 @@ on conflict (id) do update set cat = excluded.cat, level = excluded.level, q = e
   q_en = null, options_en = null, link = excluded.link, active = true;
 delete from public.quiz_questions where id > 352;
 -- <<< QUIZ v59
+
+-- ============================================================
+-- v60: Panelden kayıtta doğum tarihi profile yazılır
+-- ============================================================
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare v_birth date;
+begin
+  if new.raw_user_meta_data->>'kind' = 'guest' and (new.raw_user_meta_data->>'guest_id') is not null then
+    update public.guests set user_id = new.id where id = (new.raw_user_meta_data->>'guest_id')::uuid and user_id is null;
+    return new;
+  end if;
+  if coalesce(new.raw_user_meta_data->>'birth_date', '') ~ '^\d{4}-\d{2}-\d{2}$' then
+    begin v_birth := (new.raw_user_meta_data->>'birth_date')::date; exception when others then v_birth := null; end;
+  end if;
+  insert into public.profiles (id, full_name, phone, email, birth_date, status, roles, past_president)
+  values (
+    new.id,
+    coalesce(nullif(trim(new.raw_user_meta_data->>'full_name'), ''), split_part(new.email, '@', 1)),
+    nullif(trim(new.raw_user_meta_data->>'phone'), ''),
+    new.email,
+    v_birth,
+    'pending', '{}', false
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;

@@ -808,7 +808,8 @@ footer.site{padding-top:44px}
           <label><span class="lbl">Ad soyad<span class="req" aria-hidden="true"> *</span></span><input id="g-name" name="name" required autocomplete="name" autocapitalize="words"></label>
           <label><span class="lbl">E-posta<span class="req" aria-hidden="true"> *</span></span><input id="g-mail" name="email" type="email" required autocomplete="email"></label>
           <label><span class="lbl">Telefon<span class="req" aria-hidden="true"> *</span></span><input id="g-tel" name="tel" type="tel" autocomplete="tel" inputmode="tel" required placeholder="05xx xxx xx xx"></label>
-          <label>Şu an
+          <label><span class="lbl">Doğum tarihi<span class="req" aria-hidden="true"> *</span></span><input id="g-birth" name="birth" type="date" required autocomplete="bday" min="1940-01-01"></label>
+          <label class="full">Şu an
             <select id="g-status" name="status"><option>Üniversite öğrencisiyim</option><option>Çalışıyorum</option><option>Mezun oldum, iş arıyorum</option><option>Diğer</option></select>
           </label>
           <label class="full"><span class="lbl">Okul ya da meslek <span class="opt">(isteğe bağlı)</span></span><input id="g-school" name="school" autocomplete="organization" placeholder="Örneğin ODTÜ Mimarlık, yazılım geliştirici"></label>
@@ -1275,11 +1276,11 @@ footer.site{padding-top:44px}
   $("#gf").addEventListener("submit",e=>{
     e.preventDefault();const err=$("#gErr");
     const name=$("#g-name").value.trim(),mail=$("#g-mail").value.trim();
-    const bad=[["#g-name",!name&&"Adını yazman gerekiyor."],["#g-mail",!/^\S+@\S+\.\S+$/.test(mail)&&"Geçerli bir e-posta adresi yazman gerekiyor."],["#g-tel",$("#g-tel").value.replace(/\D/g,"").length<10&&"Telefon numaranı en az 10 haneli yaz."],["#g-kvkk",!$("#g-kvkk").checked&&"Devam etmek için bilgilerinin kullanımını onaylaman gerekiyor."]].filter(([s,msg])=>fErr($(s),msg)).map(([s])=>$(s));
+    const bad=[["#g-name",!name&&"Adını yazman gerekiyor."],["#g-mail",!/^\S+@\S+\.\S+$/.test(mail)&&"Geçerli bir e-posta adresi yazman gerekiyor."],["#g-tel",$("#g-tel").value.replace(/\D/g,"").length<10&&"Telefon numaranı en az 10 haneli yaz."],["#g-birth",(()=>{const v=$("#g-birth").value;if(!v)return "Doğum tarihini seç.";const y=(Date.now()-new Date(v))/31557600000;return (y<14||y>100)&&"Doğum tarihini kontrol et."})()],["#g-kvkk",!$("#g-kvkk").checked&&"Devam etmek için bilgilerinin kullanımını onaylaman gerekiyor."]].filter(([s,msg])=>fErr($(s),msg)).map(([s])=>$(s));
     if(bad.length){err.hidden=true;bad[0].focus();return}
     err.hidden=true;
     const m=window._gMeetings[+(document.querySelector('input[name="gdate"]:checked')||{value:0}).value];
-    const _l={"name":"Ad soyad","mail":"E-posta","tel":"Telefon","status":"Durum","school":"Okul / meslek","source":"Bizi nereden duydu","interest":"İlgi alanları","date":"Gelmek istediği toplantı"};const _b=[[_l.name,name],[_l.mail,mail],[_l.tel,(($("#g-tel")||{}).value||"").trim()],[_l.status,(($("#g-status")||{}).value||"").trim()],[_l.school,(($("#g-school")||{}).value||"").trim()],[_l.source,(($("#g-source")||{}).value||"").trim()],[_l.interest,$$("#gInterest button[aria-pressed=true]").map(b=>b.textContent).join(", ")],[_l.date,m.d.toLocaleDateString(document.documentElement.lang,{day:"numeric",month:"long",weekday:"long"})+" ("+m.no+")"]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("\n");
+    const _l={"name":"Ad soyad","mail":"E-posta","tel":"Telefon","birth":"Doğum tarihi","status":"Durum","school":"Okul / meslek","source":"Bizi nereden duydu","interest":"İlgi alanları","date":"Gelmek istediği toplantı"};const _b=[[_l.name,name],[_l.mail,mail],[_l.tel,(($("#g-tel")||{}).value||"").trim()],[_l.birth,(v=>v?new Date(v+"T12:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"}):"")((($("#g-birth")||{}).value||""))],[_l.status,(($("#g-status")||{}).value||"").trim()],[_l.school,(($("#g-school")||{}).value||"").trim()],[_l.source,(($("#g-source")||{}).value||"").trim()],[_l.interest,$$("#gInterest button[aria-pressed=true]").map(b=>b.textContent).join(", ")],[_l.date,m.d.toLocaleDateString(document.documentElement.lang,{day:"numeric",month:"long",weekday:"long"})+" ("+m.no+")"]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("\n");
     const _sent=sendMail("Misafir üye başvurusu"+": "+name,_b,mail,"misafir",{name,lang:"tr",meeting:m.d.getDate()+" "+MONTHS[m.d.getMonth()]+" "+DAYS[m.d.getDay()],meeting_no:String(m.no)});
     $("#gfFields").hidden=true;const done=$("#gDone");done.hidden=false;
     const _e=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c]);

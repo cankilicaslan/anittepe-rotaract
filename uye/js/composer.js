@@ -1280,7 +1280,7 @@ export function mountComposer(root, { store, me = null, toast = () => {}, readOn
   const tagSkip = new Set();
   const handlesIn = t => new Set((String(t).match(/\(@[A-Za-z0-9._]+\)/g) || []).map(x => x.slice(2, -1)));
   async function loadTags() {
-    if (!igLib) igLib = await import('./ig-tags.js?v=202611291737');
+    if (!igLib) igLib = await import('./ig-tags.js?v=202611291746');
     if (!igPeople) {
       const [members, guests] = await Promise.all([store.listMembers().catch(() => []), store.listGuests().catch(() => [])]);
       igPeople = [...members, ...guests];

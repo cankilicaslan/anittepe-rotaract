@@ -1,8 +1,8 @@
 // Veri katmanı. Aynı arayüzün iki uygulaması var:
 //  - demo: localStorage (yalnızca bu tarayıcı, güvenlik yok, denemek için)
 //  - supabase: gerçek kimlik doğrulama + Postgres RLS (asıl yetki sınırı orada)
-import { CONFIG } from "./config.js?v=202611291737";
-import { can, hasRole, hasAnyRole } from "./roles.js?v=202611291737";
+import { CONFIG } from "./config.js?v=202611291746";
+import { can, hasRole, hasAnyRole } from "./roles.js?v=202611291746";
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
 // Yerel tarih (toISOString UTC verir; Türkiye UTC+3 olduğu için gece 03.00'ten önce bir önceki günü döndürürdü).
@@ -204,12 +204,12 @@ function demoStore() {
     async demoAccounts() { return S.profiles.map(p => ({ email: p.email, label: p.full_name, title: p.title })); },
     demoPassword: DEMO_PASSWORD,
     resetDemo() { localStorage.removeItem(KEY); },
-    async signUp({ full_name, phone, email, password }) {
+    async signUp({ full_name, phone, birth_date, email, password }) {
       email = (email || "").trim().toLowerCase();
       if (!full_name || !email || !password) throw new Error("Ad, e-posta ve şifre zorunlu.");
       if (password.length < 8) throw new Error("Şifre en az 8 karakter olmalı.");
       if (S.profiles.some(p => p.email === email)) throw new Error("Bu e-posta ile zaten bir hesap var.");
-      const p = { id: uid(), full_name, phone, email, photo_url: "", title: "Üye", roles: [], past_president: false, status: "pending", birth_date: null, profession: "", joined_at: today(), created_at: new Date().toISOString() };
+      const p = { id: uid(), full_name, phone, email, photo_url: "", title: "Üye", roles: [], past_president: false, status: "pending", birth_date: birth_date || null, profession: "", joined_at: today(), created_at: new Date().toISOString() };
       S.profiles.push(p); S.passwords[email] = await sha(password); S.session = p.id; save(); return clone(p);
     },
     async signIn(email, password) {
@@ -598,8 +598,8 @@ async function supabaseStore() {
 
   return {
     mode: "supabase",
-    async signUp({ full_name, phone, email, password }) {
-      ok(await sb.auth.signUp({ email, password, options: { data: { full_name, phone }, emailRedirectTo: location.href.split("#")[0] } }));
+    async signUp({ full_name, phone, birth_date, email, password }) {
+      ok(await sb.auth.signUp({ email, password, options: { data: { full_name, phone, birth_date }, emailRedirectTo: location.href.split("#")[0] } }));
       return this.me();
     },
     async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); return this.me(); },

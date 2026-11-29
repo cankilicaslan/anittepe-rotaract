@@ -59,12 +59,7 @@ const EVENTS = [
   ["aa", 2, 2026, "Anıttepe Rotaract 30. kuruluş yıl dönümünü kutladı", 0, "anittepe-rotaract-ta-30-yil"],
 ];
 const cap = s => s.charAt(0).toLocaleUpperCase("tr") + s.slice(1);
-for (const [cat, level, y, ev, , link] of EVENTS) Q(cat, level, `${cap(ev)}. Bu hangi yıl oldu?`, y, yearsNear(y), link);
-for (const [cat, level, y, ev, rev, link] of EVENTS) {
-  if (!rev) continue;
-  const others = EVENTS.filter(e => e[2] !== y && e[4]).map(e => cap(e[3]));
-  Q(cat, Math.min(3, level + (level === 1 ? 1 : 0)), `${y} yılında ne oldu?`, cap(ev), pick(others, 3), link);
-}
+// (Kullanıcı isteğiyle yıl kalıplı sorular üretilmez.)
 
 // ───────── B. Sözlük: terim → anlam ve anlam → terim ─────────
 const TERMS = [
@@ -323,4 +318,97 @@ A(2, "Anıttepe Rotaract üyeleri ağırlıklı olarak hangi yaş aralığındad
 A(3, "Anıttepe Rotaract’ın kulüp e-posta adresi hangi yıl ile biter?", "1996", ["2006", "2016", "2026"]);
 A(2, "Anıttepe Rotaract’ın misafir başvuru formu nerededir?", "Kulübün internet sitesinde", ["Bir gazete ilanında", "Belediye binasında", "Bir radyo programında"], "rotaract-nedir-nasil-katilirim");
 
-export const QUESTIONS = out;
+// ───────── I. Ankara Anıttepe Rotaract (ek) ─────────
+A(1, "Anıttepe Rotaract toplantıları nerede yapılır?", "HybridHub", ["Atakule", "Kızılay Meydanı", "ODTÜ Kültür Merkezi"], "rotaract-nedir-nasil-katilirim");
+A(1, "Anıttepe Rotaract’ın sloganı hangisidir?", "30 yıldır hizmet yoluyla dostluk", ["Birlikte daha güçlüyüz", "Önce eğlence, sonra iş", "Gençlik geleceğimizdir"]);
+A(2, "Anıttepe Rotaract hukuken hangi yapıda çalışır?", "Dernek", ["Şirket", "Vakıf üniversitesi", "Kamu kurumu"]);
+A(1, "Anıttepe Rotaract’ta üye olmak için öğrenci olmak şart mı?", "Hayır", ["Evet, yalnızca öğrenciler", "Yalnızca lisans öğrencileri", "Yalnızca ODTÜ öğrencileri"], "rotaract-nedir-nasil-katilirim");
+A(2, "Anıttepe Rotaract’a misafir olarak gelmek üyelik taahhüdü doğurur mu?", "Hayır", ["Evet, hemen üye olunur", "Evet, aidat ödenir", "Evet, bir yıl bağlanılır"], "rotaract-nedir-nasil-katilirim");
+A(2, "Misafir başvurusuna kim yanıt verir?", "Üyelik komitesi", ["Bölge guvernörü", "Sponsor Rotary kulübü", "Rotary International"], "rotaract-nedir-nasil-katilirim");
+A(2, "Anıttepe Rotaract toplantısına ilk kez gelen misafiri kim karşılar?", "Kulüp üyelerinden biri", ["Bölge guvernörü", "Bir güvenlik görevlisi", "Kimse karşılamaz"], "rotaract-nedir-nasil-katilirim");
+A(2, "Anıttepe Rotaract’ta üyelik sürecinin ikinci adımı nedir?", "Rotary’yi tanımak", ["Rozet töreni", "Aidat ödemek", "Sınava girmek"], "rotaract-nedir-nasil-katilirim");
+A(2, "Anıttepe Rotaract’ta üyelik sürecinin son adımı nedir?", "Rozet töreni", ["Misafir olmak", "Başvuru formu", "Mülakat"], "rotaract-nedir-nasil-katilirim");
+A(2, "Anıttepe Rotaract’ta üyelik süreci kaç adımdan oluşur?", "5", ["2", "8", "10"], "rotaract-nedir-nasil-katilirim");
+A(1, "Hangisi Anıttepe Rotaract’ın komitelerinden biridir?", "Afet Komitesi", ["Spor Komitesi", "Finans Komitesi", "Turizm Komitesi"]);
+A(1, "Hangisi Anıttepe Rotaract’ın komitelerinden biridir? ", "Hobi Komitesi", ["Reklam Komitesi", "Satış Komitesi", "Moda Komitesi"]);
+A(2, "Hangisi Anıttepe Rotaract’ın komitelerinden biridir?  ", "Meslek Hizmetleri Komitesi", ["Borsa Komitesi", "Seyahat Komitesi", "Müzik Komitesi"]);
+A(2, "Hangisi Anıttepe Rotaract’ın komitelerinden biri DEĞİLDİR?", "Spor Komitesi", ["Uluslararası Hizmetler Komitesi", "Kulüp Hizmetleri Komitesi", "Hizmet Projeleri Komitesi"]);
+A(2, "Kulübün tanıtımından ve sosyal medyasından hangi komite sorumludur?", "Halkla İlişkiler ve Tanıtım Komitesi", ["Afet Komitesi", "Hobi Komitesi", "Meslek Hizmetleri Komitesi"]);
+A(2, "Yeni üye kazanmak hangi komitenin görevidir?", "Üyelik ve Üyeliği Geliştirme Komitesi", ["Afet Komitesi", "Uluslararası Hizmetler Komitesi", "Hobi Komitesi"]);
+A(2, "Başka ülkelerden kulüplerle ortak projeler hangi komitenin alanıdır?", "Uluslararası Hizmetler Komitesi", ["Kulüp Hizmetleri Komitesi", "Afet Komitesi", "Meslek Hizmetleri Komitesi"]);
+A(2, "Kariyer ve meslek odaklı etkinlikler hangi komitenin alanıdır?", "Meslek Hizmetleri Komitesi", ["Hobi Komitesi", "Afet Komitesi", "Halkla İlişkiler ve Tanıtım Komitesi"]);
+A(2, "HİTK kısaltması hangi komiteyi ifade eder?", "Halkla İlişkiler ve Tanıtım Komitesi", ["Hizmet ve İletişim Komitesi", "Hobi ve İlgi Komitesi", "Haber ve İnternet Komitesi"]);
+A(1, "Anıttepe Rotaract yönetim kurulunda hangisi bir görev DEĞİLDİR?", "Genel müdür", ["Başkan", "Sekreter", "Sayman"]);
+A(2, "Anıttepe Rotaract’ta yoklamayı tutmak kimin görevidir?", "Sekreter", ["Sayman", "Asbaşkan", "Hobi Komitesi Başkanı"]);
+A(2, "Anıttepe Rotaract’ta aidatları kim takip eder?", "Sayman", ["Sekreter", "Asbaşkan", "Afet Komitesi Başkanı"]);
+A(3, "2025–26 döneminde Anıttepe Rotaract’ın geçmiş dönem başkanı kimdi?", "Begüm Gözüpek", ["Selva Tuluy", "Simay Oğuzkurt", "Metehan Can Çırak"]);
+A(3, "2026–27 döneminde Anıttepe Rotaract’ın yönetim kurulu üyesi kimdir?", "Can Kılıçaslan", ["Selva Tuluy", "Begüm Gözüpek", "Metehan Can Çırak"]);
+A(1, "Döneme Merhaba Partisi kimleri bir araya getirir?", "Farklı kulüplerden Rotaractörleri", ["Yalnızca Rotaryenleri", "Yalnızca Interactörleri", "Yalnızca sponsorları"], "anittepe-rotaract-ta-30-yil");
+A(3, "18. Döneme Merhaba Partisi’nin teması neydi?", "Sunset Soirée", ["Vogue", "Matrix", "G.O.R.A."], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Bordo hangi tür bir projedir?", "Kaynak geliştirme", ["Farkındalık", "Toplum hizmeti", "Uluslararası hizmet"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Yeşili Fark Et! hangi tür bir projedir?", "Farkındalık", ["Kaynak geliştirme", "Kulüp hayatı", "Meslek hizmeti"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Balon Perileri hangi tür bir projedir?", "Toplum hizmeti", ["Kaynak geliştirme", "Kulüp hayatı", "Farkındalık"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Döneme Merhaba Partisi hangi tür bir etkinliktir?", "Kulüp hayatı", ["Toplum hizmeti", "Farkındalık", "Afet yardımı"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Yer Gök Kırmızı Beyaz hangi tür bir projedir?", "Toplum hizmeti", ["Kaynak geliştirme", "Kulüp hayatı", "Meslek hizmeti"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Yer Gök Kırmızı Beyaz’da öğrencilerle hangi tarihî bina ziyaret edilir?", "Birinci Meclis binası", ["Anıtkabir Kulesi", "Topkapı Sarayı", "Dolmabahçe Sarayı"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Yer Gök Kırmızı Beyaz’da Türk bayraklarının yanında hangi bayraklar taşındı?", "Atatürk bayrakları", ["Rotary bayrakları", "Okul bayrakları", "Spor kulübü bayrakları"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(3, "Yer Gök Kırmızı Beyaz’da 2026’da kaç Atatürk bayrağı taşındı?", "103", ["29", "81", "1919"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Balon Perileri’nde hediyeler neye göre hazırlanır?", "Çocukların dilek listelerine", ["Bütçeye göre rastgele", "Üyelerin zevkine", "Mağaza kampanyalarına"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(3, "Balon Perileri afişinde adı geçen okul hangisidir?", "Dostlar Tepecik İlkokulu", ["Anıttepe Ortaokulu", "Kızılay İlkokulu", "Çankaya Lisesi"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(3, "Yeşili Fark Et! afişindeki slogan hangisidir?", "Farkındalığa yeşil ışık yak", ["Yeşil düşün, yeşil yaşa", "Doğaya saygı", "Yeşil bir gelecek"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Bordo gecesi hangi iki grubu buluşturur?", "Rotaractörleri ve Rotaryenleri", ["Öğrencileri ve öğretmenleri", "Sporcuları ve hakemleri", "Sanatçıları ve galericileri"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Anıttepe Rotaract’ın Dünya Çocuk Felci Günü’ndeki amacı nedir?", "Aşının önemine dikkat çekmek", ["Spor turnuvası düzenlemek", "Kitap toplamak", "Ağaç dikmek"], "rotaract-ne-is-yapar-proje-ornekleri");
+A(2, "Başkan Mektubu’nun ilk sayısı hangi ayda yayımlandı?", "Eylül", ["Ocak", "Nisan", "Haziran"]);
+A(3, "Başkan Mektubu’nun ilk sayısı hangi ayları kapsar?", "Temmuz–Ağustos", ["Ocak–Şubat", "Mart–Nisan", "Kasım–Aralık"]);
+A(2, "Anıttepe Rotaract’ın 611. toplantısı dönemin kaçıncı toplantısıydı?", "12.", ["1.", "6.", "24."]);
+A(3, "Eylül 2026’da kulübü ziyaret eden Bölge Rotaract Temsilcisi Yardımcısı kimdir?", "Mert Toktaş", ["Alper Abacıgil", "Can Kılıçaslan", "Selva Tuluy"]);
+A(3, "2026–27 döneminde Rotaract Bölge 2430’un Bölge Rotaract Temsilcisi kimdir?", "Alper Abacıgil", ["Mert Toktaş", "Simay Oğuzkurt", "Begüm Gözüpek"]);
+A(2, "Anıttepe Rotaract’ın e-posta adresi hangisidir?", "anitteperotaract1996@gmail.com", ["anittepe@rotary.org", "info@rotaract.com", "rotaract2430@gmail.com"]);
+A(2, "Anıttepe Rotaract’ın internet sitesi hangisidir?", "anitteperotaract.org", ["rotaract.com.tr", "anittepe.org", "ankararotary.org"]);
+A(2, "Kulübün internet sitesinde hangi bölüm yoktur?", "Online mağaza", ["Blog", "Misafir başvurusu", "Üye paneli"]);
+A(2, "Anıttepe Rotaract üyeleri panelde neyi takip edebilir?", "Yoklama ve aidat durumunu", ["Borsa fiyatlarını", "Uçuş saatlerini", "Hava durumunu"]);
+A(1, "Anıttepe Rotaract hangi Rotary ailesinin parçasıdır?", "Rotary International", ["Lions Club", "Kiwanis", "Red Cross"]);
+A(2, "Anıttepe Rotaract’ın kurulduğu ay hangi gelenekle kutlanır?", "Kuruluş yıl dönümü", ["Döneme Merhaba", "Bordo", "Balon Perileri"]);
+A(1, "Anıttepe Rotaract’ın toplantıları hangi şehirde yapılır?", "Ankara", ["İstanbul", "Konya", "Antalya"]);
+A(2, "Anıttepe Rotaract’ın 2026–27 dönemine adını veren tema hangisidir?", "Kalıcı Etki Yarat", ["Hizmetle Büyü", "Birlikte Değiştir", "Işığını Paylaş"]);
+
+// ───────── J. Rotaract (ek) ─────────
+T(1, "Rotaract kulüplerinin bağlı olduğu uluslararası kuruluş hangisidir?", "Rotary International", ["UNICEF", "Kızılay", "AIESEC"]);
+T(1, "Rotaract’a katılmak için öğrenci olmak şart mı?", "Hayır", ["Evet", "Yalnızca lisansüstü", "Yalnızca üniversite birinci sınıf"], "rotaract-uyelik-sartlari-ve-yas-siniri");
+T(2, "Rotaract kulüplerinde başkan ne kadar süreyle görev yapar?", "1 yıl", ["6 ay", "3 yıl", "Ömür boyu"], "rotaract-in-faydalari");
+T(2, "Rotaract kulüplerinde yönetim kurulu nasıl belirlenir?", "Üyeler arasından seçilir", ["Rotary atar", "Kurayla belirlenir", "En yaşlı üyeler olur"], "rotaract-in-faydalari");
+T(2, "Rotaract’ta Rotary dönemi hangi tarihte başlar?", "1 Temmuz", ["1 Ocak", "13 Mart", "1 Eylül"], "rotary-nasil-calisir");
+T(2, "Rotaract kulüpleri için 2022’de hangi ücret kaldırıldı?", "50 dolarlık kuruluş ücreti", ["Aylık aidat", "Konvansiyon ücreti", "Rozet ücreti"], "rotaract-uyelik-sartlari-ve-yas-siniri");
+T(2, "Bir bölgedeki Rotaract kulüplerini temsil eden kişiye ne denir?", "Bölge Rotaract Temsilcisi", ["Guvernör", "Rotary başkanı", "Mütevelli"], "rotary-sozlugu");
+T(2, "Rotaract Bölge 2430 hangi bölgeleri kapsar?", "Türkiye, Azerbaycan ve Orta Asya", ["Yalnızca Ankara", "Türkiye ve Yunanistan", "Avrupa’nın tamamı"]);
+T(3, "Rotaract Bölge 2430’da yaklaşık kaç Rotaract kulübü vardır?", "60", ["6", "250", "1.000"]);
+T(2, "Rotaract Bölge 2430’un internet sitesi hangisidir?", "2430rotaract.org", ["rotaract.com", "rotaract2430.gov.tr", "my.rotaract.org"]);
+T(2, "Rotary International’ın Rotaract’ı tanımladığı üç amaç hangileridir?", "Fikir alışverişi, liderlik gelişimi ve hizmet ederken eğlenmek", ["Para kazanmak, seyahat ve spor", "Siyaset, ticaret ve reklam", "Sınav, diploma ve iş"]);
+T(1, "Hangisi bir Rotaract kulübünün yaptığı işlerden biri DEĞİLDİR?", "Siyasi kampanya yürütmek", ["Toplum hizmeti projesi", "Farkındalık kampanyası", "Bağış etkinliği"], "rotaract-ne-is-yapar-proje-ornekleri");
+T(2, "Hangisi Rotaract’ın kazandırdığı becerilerden biridir?", "Proje yönetimi", ["Pilotluk ehliyeti", "Doktorluk diploması", "Avukatlık ruhsatı"], "rotaract-in-faydalari");
+T(2, "Hangisi Rotaract’ın kazandırdığı becerilerden biridir? ", "Topluluk önünde konuşma", ["Cerrahi beceri", "Gemi kaptanlığı", "Noterlik"], "rotaract-in-faydalari");
+T(1, "Rotaract’ta yeni üye olunca ne takılır?", "Kulüp rozeti", ["Madalya", "Diploma", "Kol bandı"], "rotary-sozlugu");
+T(1, "Rotaract kulübünün düzenli toplantısına ne denir?", "Mutat toplantı", ["Genel kurul", "Konvansiyon", "Asamble"], "rotary-sozlugu");
+T(2, "Rotaract kulüpleri Rotary Vakfı’na bağış yapabilir mi?", "Evet", ["Hayır", "Yalnızca ABD’de", "Yalnızca 30 yaş üstü üyeler"], "rotary-vakfi");
+T(2, "Rotaract’ta “sponsor kulüp” ne yapar?", "Rehberlik eder ve hizmette ortak olur", ["Kulübü yönetir", "Aidatları belirler", "Üyeleri seçer"], "rotaract-nedir");
+T(2, "Dünya Rotaract Haftası’nı kim belirledi?", "Rotary International Yönetim Kurulu", ["Birleşmiş Milletler", "UNESCO", "Bir Rotaract kulübü"], "dunya-rotaract-haftasi");
+T(2, "Dünya Rotaract Haftası’nda kulüpler genellikle ne yapar?", "Hizmet projeleri ve tanıtım etkinlikleri", ["Seçim kampanyası", "Spor ligi", "Kapanış töreni"], "dunya-rotaract-haftasi");
+T(2, "İlk Rotaract kulübü ilk kurulduğunda kimler içindi?", "Üniversite çağındaki gençler ve genç profesyoneller", ["Emekliler", "İlkokul öğrencileri", "Yalnızca öğretmenler"], "rotaract-nedir");
+T(2, "Interact kulüplerine kim mentorluk yapar?", "Sponsor Rotary kulübü", ["Belediye", "Okul müdürü", "Bir Rotaract kulübü"], "interact-nedir");
+T(2, "Interact kulüplerinin yıllık iki projesinden biri neyi amaçlar?", "Uluslararası anlayışı geliştirmeyi", ["Para kazanmayı", "Sınav başarısını", "Spor turnuvasını"], "interact-nedir");
+T(2, "Hangisi Interact’la ilgili bir Rotary etkinliğidir?", "Dünya Interact Haftası", ["Dünya Kitap Fuarı", "Olimpiyat Oyunları", "Avrupa Müzik Yarışması"], "interact-nedir");
+T(2, "Hangisi Rotary’nin gençlik programlarından biri DEĞİLDİR?", "Erasmus", ["Interact", "RYLA", "Rotary Gençlik Değişimi"], "rotary-sozlugu");
+T(1, "18 yaşını dolduran bir Interactör hangi kulübe geçebilir?", "Rotaract", ["Interact’ta kalmak zorundadır", "Lions", "Kiwanis"], "interact-nedir");
+T(2, "Rotaract kulüpleri projelerini kimlerle birlikte yapabilir?", "Rotary kulüpleri ve diğer Rotaract kulüpleri", ["Yalnızca kendi üyeleri", "Yalnızca devlet", "Hiç kimseyle"], "rotaract-ne-is-yapar-proje-ornekleri");
+T(2, "Rotaract’ta yönetim kurulu görevleri ne sıklıkla değişir?", "Her yıl", ["Her ay", "Beş yılda bir", "Hiç değişmez"], "rotaract-in-faydalari");
+T(2, "Hangisi Rotaract’ta sık görülen bir proje fikridir?", "Kan bağışı günü", ["Reklam ajansı kurmak", "Borsa yatırımı", "Siyasi miting"], "rotaract-ne-is-yapar-proje-ornekleri");
+T(2, "Hangisi Rotaract’ta sık görülen bir proje fikridir? ", "Ağaç dikimi ve atık toplama", ["Kumarhane gecesi", "Emlak satışı", "Seçim anketi"], "rotaract-ne-is-yapar-proje-ornekleri");
+T(1, "Rotaract kulüpleri kâr amacı güder mi?", "Hayır, gönüllü hizmet kulübüdür", ["Evet, şirket gibi çalışır", "Yalnızca yaz aylarında", "Yalnızca üyeler için"], "rotaract-nedir");
+T(2, "Rotaract kulüpleri hangi kurallara göre çalışır?", "Kendi tüzüklerine ve Rotary kurallarına", ["Yalnızca sponsorun isteğine", "Hiçbir kurala", "Yalnızca okul kurallarına"], "rotaract-uyelik-sartlari-ve-yas-siniri");
+T(3, "Rotaract’ın ilk kulübüne hangi Rotary kulübü sponsor oldu?", "Charlotte North Rotary Kulübü", ["Chicago Rotary Kulübü", "Londra Rotary Kulübü", "Ankara Rotary Kulübü"], "rotaract-nedir");
+T(2, "Rotaractörler genellikle hangi büyük bölgesel etkinliklerde buluşur?", "Bölge toplantıları ve konferanslarında", ["Olimpiyatlarda", "Seçim sandıklarında", "Futbol maçlarında"], "rotaract-in-faydalari");
+T(2, "Rotaract üyeliği özgeçmişte hangi deneyim olarak yer alabilir?", "Gönüllülük ve liderlik deneyimi", ["Askerlik", "Yüksek lisans", "Tam zamanlı iş"], "rotaract-in-faydalari");
+
+// Yıl cevaplı sorular yalnızca temel kuruluş yılları için kalır
+const KEEP_YEAR = new Set(["Rotary hangi yıl kuruldu?", "İlk Rotaract kulübü hangi yıl kuruldu?", "Ankara Anıttepe Rotaract Kulübü hangi yıl kuruldu?", "İlk Interact kulübü hangi yıl kuruldu?"]);
+export const QUESTIONS = out.filter(q => !/^\d{4}$/.test(q.ok) || KEEP_YEAR.has(q.q));

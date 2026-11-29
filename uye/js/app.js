@@ -1,6 +1,6 @@
-import * as BP from "./board-plan.js?v=202611231555";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611231555";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611231555";
+import * as BP from "./board-plan.js?v=202611291437";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611291437";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611291437";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -855,6 +855,8 @@ async function viewGuestProfile(v) {
 /* ---------------------------- Üye listesi ---------------------------- */
 async function viewMembers(v) {
   const admin = hasRole(me, "baskan");
+  // Misafir ekleme ve düzenleme Sekreter, Başkan ve site sahibinde; "Üye al" yalnızca Başkan ve site sahibinde
+  const gEdit = can(me, "yoklama", "edit");
   const [members, accounts, guestsFull, guestNames, gatt, gMeetings] = await Promise.all([store.listMembers(), store.listAccounts(),
     me.is_guest ? Promise.resolve([]) : store.listGuests().catch(() => []), (store.listGuestNames ? store.listGuestNames() : Promise.resolve([])).catch(() => []), store.listGuestAttendance().catch(() => []), store.listMeetings().catch(() => [])]);
   // Kan grubu: Başkan (ve site sahibi) listede görür; veri gizli tablolardan gelir
@@ -941,12 +943,14 @@ async function viewMembers(v) {
     (acc ? `<p class="muted acct-legend"><span class="lg"><span class="acct on"></span>Siteye şifresini oluşturdu</span> <span class="lg"><span class="acct"></span>Henüz oluşturmadı</span> <span class="lg">· ${members.filter(m => acc.get(m.id)?.has_password).length}/${members.length} kişi</span>${canPanelMail() ? (() => { const n = members.filter(m => neverLoggedIn(m, acc) && m.email).length + guests.filter(g => guestNeverLoggedIn(g, acc)).length; return ` <button type="button" class="btn ghost sm" id="pm-all" ${n ? "" : "disabled"}>Giriş yapmamışlara panel maili gönder (${n})</button>`; })() : ""}</p>` : "") +
     `<div class="tbl-wrap"><table class="stack m-table"><caption class="sr">Üye listesi</caption><thead><tr><th scope="col">Üye</th><th scope="col">İletişim</th><th scope="col">Doğum günü</th><th scope="col">Meslek / okul</th><th scope="col">Instagram</th>${bloodTh}<th scope="col">Üyelik</th>${admin ? '<th scope="col"><span class="sr">İşlem</span></th>' : ""}</tr></thead><tbody id="tb"></tbody></table></div>
     <div class="empty m-empty" id="mempty" hidden><p>Aramanla eşleşen üye yok.</p><button type="button" class="btn ghost sm" id="mclear">Aramayı temizle</button></div>
-    ${guests.length ? `<section class="m-guests" aria-labelledby="g-h"><div class="m-guests-h"><h2 id="g-h">Misafirler</h2><span class="tag">${guests.length}</span></div>
-      ${guestDetail ? "" : '<p class="muted m-gnote">Misafirlerin iletişim bilgilerini Sekreter ve yönetim görür.</p>'}
-      <div class="tbl-wrap"><table class="stack m-table"><caption class="sr">Misafir listesi</caption><thead><tr><th scope="col">Misafir</th>${guestDetail ? '<th scope="col">İletişim</th><th scope="col">Doğum günü</th><th scope="col">Meslek / okul</th><th scope="col">Instagram</th>' + bloodTh + '<th scope="col">Misafirlik</th>' : ""}${admin && guestDetail ? '<th scope="col"><span class="sr">İşlem</span></th>' : ""}</tr></thead><tbody id="gtb"></tbody></table></div>
+    ${guests.length || gEdit ? `<section class="m-guests" aria-labelledby="g-h"><div class="m-guests-h"><h2 id="g-h">Misafirler</h2><span class="tag">${guests.length}</span>${gEdit ? '<button type="button" class="btn sm" id="g-add">+ Misafir ekle</button>' : ""}</div>
+      ${guestDetail || gEdit ? "" : '<p class="muted m-gnote">Misafirlerin iletişim bilgilerini Sekreter ve yönetim görür.</p>'}
+      <div class="tbl-wrap"><table class="stack m-table"><caption class="sr">Misafir listesi</caption><thead><tr><th scope="col">Misafir</th>${guestDetail ? '<th scope="col">İletişim</th><th scope="col">Doğum günü</th><th scope="col">Meslek / okul</th><th scope="col">Instagram</th>' + bloodTh + '<th scope="col">Misafirlik</th>' : ""}${gEdit && guestDetail ? '<th scope="col"><span class="sr">İşlem</span></th>' : ""}</tr></thead><tbody id="gtb"></tbody></table></div>
       <p class="muted m-empty-g" id="gempty" hidden>Aramanla eşleşen misafir yok.</p></section>` : ""}
     <dialog id="dlg"></dialog>`;
   const tb = document.getElementById("tb"), qEl = document.getElementById("q");
+  const gAdd = document.getElementById("g-add");
+  if (gAdd) gAdd.onclick = () => addGuestDialog();
   const render = () => {
     const rows = list();
     tb.innerHTML = rows.map(row).join("");
@@ -962,7 +966,7 @@ async function viewMembers(v) {
         <td data-label="Doğum günü">${bday(g) || none}</td>
         <td data-label="Meslek / okul">${esc(g.profession) || none}</td>
         <td data-label="Instagram">${ig(g) ? `<a href="https://instagram.com/${esc(ig(g))}" target="_blank" rel="noopener">@${esc(ig(g))}</a>` : none}</td>${bloodTd(blood?.guests[g.id])}
-        <td data-label="Misafirlik">${(() => { const d = firstCame.get(g.id) || (g.created_at ? g.created_at.slice(0, 10) : ""), n = came.get(g.id) || 0; return d || n ? `${d ? trDate(d) : ""}${n ? `<span class="m-sub">${n} toplantıya geldi</span>` : ""}` : none; })()}</td>` : ""}${admin && guestDetail && g.id ? `<td class="m-edit"><div class="m-gacts"><button class="btn ghost sm" data-gedit="${g.id}" aria-label="${esc(g.full_name)} bilgilerini düzenle">Düzenle</button><button class="btn sm" data-conv="${g.id}" aria-label="${esc(g.full_name)} üye al">Üye al</button></div></td>` : ""}</tr>`).join("");
+        <td data-label="Misafirlik">${(() => { const d = firstCame.get(g.id) || (g.created_at ? g.created_at.slice(0, 10) : ""), n = came.get(g.id) || 0; return d || n ? `${d ? trDate(d) : ""}${n ? `<span class="m-sub">${n} toplantıya geldi</span>` : ""}` : none; })()}</td>` : ""}${gEdit && guestDetail && g.id ? `<td class="m-edit"><div class="m-gacts"><button class="btn ghost sm" data-gedit="${g.id}" aria-label="${esc(g.full_name)} bilgilerini düzenle">Düzenle</button>${admin ? `<button class="btn sm" data-conv="${g.id}" aria-label="${esc(g.full_name)} üye al">Üye al</button>` : ""}</div></td>` : ""}</tr>`).join("");
       gtb.querySelectorAll("[data-gedit]").forEach(b => b.onclick = () => editGuest(guests.find(x => x.id === b.dataset.gedit)));
       gtb.querySelectorAll("[data-conv]").forEach(b => b.onclick = () => convertGuestDialog(guests.find(x => x.id === b.dataset.conv), came.get(b.dataset.conv) || 0));
       document.getElementById("gempty").hidden = gs.length > 0;
@@ -1087,6 +1091,38 @@ ${!isNew && accs ? `<div class="pm-row"><button type="button" class="btn ghost s
 // Başkan/sahip: misafiri üye statüsüne geçirir. Davet e-postası gider, üyelik tarihinden sonraki taksitler borç olur,
 // misafirken geldiği toplantılar devamına aktarılır, misafir listesinden çıkar.
 // Misafir bilgileri (Başkan/sahip): üyelerdeki alanlar; kan grubu gizli tabloda
+// Üye-Misafir listesinden yeni misafir: kaydedilir, yoklamaya ilk geldiği toplantıda işaretlenir
+async function addGuestDialog() {
+  const dlg = document.getElementById("dlg");
+  dlg.innerHTML = `<form method="dialog"><h2>Yeni misafir</h2>
+    <div class="grid g2">
+      <label class="f">Ad soyad<input type="text" name="full_name" required autocomplete="off"></label>
+      <label class="f">Telefon<input type="tel" name="phone" placeholder="05xx xxx xx xx"></label>
+      <label class="f">E-posta<input type="email" name="email"></label>
+      <label class="f">Instagram<input type="text" name="instagram" placeholder="@kullaniciadi"></label>
+      <label class="f">Meslek / okul<input type="text" name="profession"></label>
+      <label class="f">Not<input type="text" name="note"></label>
+    </div>
+    <p class="muted" style="margin:0">Geldiği toplantıları Yoklama sayfasından işaretleyebilirsin.</p>
+    <div class="row"><button class="btn" value="save">Kaydet</button><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button></div>
+  </form>`;
+  if (!dlg.open) dlg.showModal();
+  dlg.onpointerdown = dlg.onclick = null;
+  const form = dlg.querySelector("form");
+  form.full_name.focus();
+  form.onsubmit = async e => {
+    if (e.submitter?.value !== "save") return;
+    e.preventDefault();
+    const fd = new FormData(form), s = k => String(fd.get(k) || "").trim();
+    const btn = e.submitter; btn.disabled = true;
+    try {
+      const g = await store.saveGuest({ full_name: s("full_name"), phone: s("phone"), email: s("email"), note: s("note") });
+      if (s("instagram") || s("profession")) await store.updateGuestInfo(g.id, { full_name: g.full_name, instagram: s("instagram").replace(/^@/, "") || null, profession: s("profession") || null });
+      dlg.close(); toast(`${esc(g.full_name)} misafir olarak eklendi.`); refresh();
+    } catch (er) { fail(er); btn.disabled = false; }
+  };
+}
+
 async function editGuest(g) {
   if (!g) return;
   const priv = await store.getGuestPrivate(g.id).catch(() => ({}));
@@ -2022,7 +2058,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202611231555");
+  const { mountComposer } = await import("./composer.js?v=202611291437");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2031,7 +2067,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202611231555");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202611291437");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

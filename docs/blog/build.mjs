@@ -11,10 +11,28 @@ const SITE = "https://anitteperotaract.org";
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const MONTHS = { tr: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"], en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] };
 const fmtDate = (iso, l) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[l][m - 1]} ${y}`; };
+for (const p of POSTS) { const f = `/assets/blog/${p.slug}`; if (p.hero === true || (!p.hero && fs.existsSync(path.join(ROOT, f + ".webp")))) { p.hero = f + ".webp"; p.og = p.og || f + ".jpg"; } }
 const posts = [...POSTS].sort((a, b) => b.date.localeCompare(a.date));
+// Görsel boyutları (width/height yerleşim kaymasını önler): JPEG, PNG ve WebP başlıklarından okunur
+function imgSize(file) {
+  const b = fs.readFileSync(file);
+  if (b[0] === 0x89) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b.toString("ascii", 0, 4) === "RIFF") {
+    const t = b.toString("ascii", 12, 16);
+    if (t === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (t === "VP8 ") return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    if (t === "VP8L") { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
+  }
+  for (let i = 2; i < b.length;) { const m = b[i + 1], len = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + len; }
+  return [1200, 630];
+}
+const IMG_SIZE = {};
+const LOGO = imgSize(path.join(ROOT, "assets/logo-cranberry.webp"));
+const allImgs = POSTS.flatMap(p => [p.hero, ...["tr", "en"].flatMap(l => (p[l].body || []).filter(x => x[0] === "img").map(x => x[1]))]).filter(Boolean);
+for (const src of allImgs) { const f = path.join(ROOT, src); if (!fs.existsSync(f)) throw new Error("görsel yok: " + src); IMG_SIZE[src] = imgSize(f); }
 const T = {
-  tr: { home: "Anasayfa", blog: "Blog", other: "EN", otherHref: "/en/blog/", title: "Blog", h1: "Rotary ve Rotaract’tan yazılar", lead: "Rotary International, My Rotary ve kulübümüzün kendi hikâyelerinden derlediğimiz yazılar: Rotary’nin tarihi, ilkeleri, çalışma alanları ve Anıttepe Rotaract.", all: "Tümü", read: "dk okuma", source: "Kaynak", back: "‹ Tüm yazılar", more: "Diğer yazılar", readMore: "Devamını oku", allPosts: "Tüm yazılar →", kicker: "Blog", secTitle: "Rotary ve Rotaract’tan yazılar", note: "Bu yazı, kaynaktaki bilgilerden Türkçe olarak derlenmiştir.", lang: "tr", locale: "tr_TR", base: "/blog/", homeHref: "/", desc: "Ankara Anıttepe Rotaract Kulübü blogu: Rotary International ve My Rotary kaynaklı yazılar, Rotary’nin tarihi, ilkeleri, çocuk felci mücadelesi ve kulübümüzün hikâyesi." },
-  en: { home: "Home", blog: "Blog", other: "TR", otherHref: "/blog/", title: "Blog", h1: "Stories from Rotary and Rotaract", lead: "Articles drawn from Rotary International, My Rotary and our own club: Rotary’s history, principles, causes and Anıttepe Rotaract.", all: "All", read: "min read", source: "Source", back: "‹ All posts", more: "More posts", readMore: "Read more", allPosts: "All posts →", kicker: "Blog", secTitle: "Stories from Rotary and Rotaract", note: "This article is compiled from information on the source page.", lang: "en", locale: "en_US", base: "/en/blog/", homeHref: "/en/", desc: "Ankara Anıttepe Rotaract Club blog: articles from Rotary International and My Rotary on Rotary’s history, principles and the fight against polio, plus our club’s story." },
+  tr: { home: "Anasayfa", blog: "Blog", other: "EN", otherHref: "/en/blog/", title: "Rotaract Blogu: Rotaract nedir, üyelik, projeler ve Rotary", h1: "Rotaract ve Rotary rehberi", lead: "Rotaract nedir, kimler üye olabilir, Rotaract kulüpleri ne yapar? Rotary International ve My Rotary kaynaklı yazılar, rehberler ve Ankara Anıttepe Rotaract’ın kendi hikâyeleri.", all: "Tümü", read: "dk okuma", source: "Kaynak", back: "‹ Tüm yazılar", more: "Diğer yazılar", readMore: "Devamını oku", allPosts: "Tüm yazılar →", kicker: "Blog", secTitle: "Rotary ve Rotaract’tan yazılar", note: "Bu yazı, kaynaktaki bilgilerden Türkçe olarak derlenmiştir.", tldr: "Kısaca", toc: "Bu yazıda", faq: "Sık sorulan sorular", refs: "Kaynaklar", updated: "güncellendi", lang: "tr", locale: "tr_TR", base: "/blog/", homeHref: "/", desc: "Rotaract nedir, yaş sınırı ve üyelik şartları, Rotary ile farkı, Interact ve proje örnekleri: Anıttepe Rotaract’tan kaynaklı Rotaract rehberleri." },
+  en: { home: "Home", blog: "Blog", other: "TR", otherHref: "/blog/", title: "Rotaract Blog: Rotaract, membership, projects, Rotary", h1: "A guide to Rotaract and Rotary", lead: "What is Rotaract, who can join and what do Rotaract clubs do? Guides and articles from Rotary International, My Rotary and Ankara Anıttepe Rotaract.", all: "All", read: "min read", source: "Source", back: "‹ All posts", more: "More posts", readMore: "Read more", allPosts: "All posts →", kicker: "Blog", secTitle: "Stories from Rotary and Rotaract", note: "This article is compiled from information on the source page.", tldr: "In short", toc: "In this article", faq: "Frequently asked questions", refs: "Sources", updated: "updated", lang: "en", locale: "en_US", base: "/en/blog/", homeHref: "/en/", desc: "What is Rotaract, age limit, Rotary vs Rotaract, Interact and project examples: sourced Rotaract guides from Ankara Anıttepe Rotaract Club." },
 };
 const chip = (s, l) => `<span class="src-chip" style="--c:${SOURCES[s].color}">${esc(SOURCES[s][l])}</span>`;
 
@@ -74,15 +92,27 @@ article .meta{color:var(--muted);font-size:.9rem;margin:0 0 28px}
 .btn{display:inline-flex;align-items:center;gap:8px;font:700 1rem var(--f);padding:12px 22px;border-radius:999px;text-decoration:none;background:var(--cran);color:#fff;margin-top:24px;min-height:48px}
 .btn:hover{background:var(--cran-deep)}
 .more{margin-top:56px}
+.crumbs{font-size:.9rem;color:var(--muted);margin-bottom:18px}.crumbs a{color:var(--cran-deep);font-weight:600;text-decoration:none;display:inline-flex;min-height:44px;align-items:center}
+figure{margin:28px 0}figure img{display:block;max-width:100%;width:auto;margin:0 auto;height:auto;border-radius:18px;background:var(--bg-2)}figcaption{font-size:.88rem;color:var(--muted);margin-top:8px}
+.hero{margin:6px 0 26px}.hero img{border-radius:22px;width:100%}
+.tldr{margin:0 0 26px;padding:18px 22px;border-radius:18px;background:var(--cran-soft);border:1px solid #F6C9DC}.tldr b{color:var(--cran-deep)}.tldr p{margin:4px 0 0}
+.toc{margin:0 0 28px;padding:18px 22px;border-radius:18px;border:1px solid var(--line)}.toc ol{margin:8px 0 0;padding-left:20px}.toc li{margin:4px 0}.toc a{color:var(--cran-deep);font-weight:600;text-decoration:none}.toc a:hover{text-decoration:underline}
+.prose a{color:var(--cran-deep);font-weight:600;text-underline-offset:3px}
+.prose h2{scroll-margin-top:84px}.prose h3{font-size:1.1rem;margin:24px 0 8px}
+.note{padding:14px 18px;border-radius:14px;background:#FFF6E3;border:1px solid #F7DCA0}
+.tblw{overflow-x:auto;margin:0 0 20px;border:1px solid var(--line);border-radius:16px}.tblw table{border-collapse:collapse;width:100%;min-width:480px;font-size:.95rem}.tblw th,.tblw td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}.tblw thead th{background:var(--bg-2);font-size:.85rem}.tblw tbody tr:last-child>*{border-bottom:0}
+.faq{margin-top:40px}.faq h2{font-size:1.35rem;margin:0 0 12px;scroll-margin-top:84px}.faq details{border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:0 18px}.faq summary{cursor:pointer;font-weight:700;padding:14px 0;min-height:44px}.faq details p{margin:0 0 16px}.faq details a{color:var(--cran-deep);font-weight:600}
+.source ul{margin:4px 0 0;padding-left:18px}
+.card .thumb{width:calc(100% + 48px);max-width:none;margin:-24px -24px 6px;height:auto;aspect-ratio:1200/630;object-fit:cover;border-radius:20px 20px 0 0;display:block}
 .more h2{font-size:1.3rem;margin:0 0 4px}
 .ftr{border-top:1px solid var(--line);background:var(--bg-2);color:var(--muted);font-size:.88rem}
 .ftr .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding-top:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .ftr a{color:var(--cran-deep);font-weight:600;text-decoration:none}
-@media (max-width:600px){main{padding:28px 0 52px}.lg{width:120px}.cards{grid-template-columns:1fr;gap:14px}.card a{padding:20px}.hdr nav a{padding:10px 10px}body{font-size:16.5px}}
+@media (max-width:600px){.card .thumb{width:calc(100% + 40px);margin:-20px -20px 6px}main{padding:28px 0 52px}.lg{width:120px}.cards{grid-template-columns:1fr;gap:14px}.card a{padding:20px}.hdr nav a{padding:10px 10px}body{font-size:16.5px}}
 @media (prefers-reduced-motion:reduce){.card a{transition:none}}
 `;
 
-function head(l, { title, desc, url, alt, type = "website" }) {
+function head(l, { title, desc, url, alt, type = "website", image = "/assets/og-image.jpg", published, modified }) {
   return `<!doctype html>
 <html lang="${l}">
 <head>
@@ -91,7 +121,7 @@ function head(l, { title, desc, url, alt, type = "website" }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${SITE}${url}">
-${alt ? `<link rel="alternate" hreflang="tr" href="${SITE}${alt.tr}">\n<link rel="alternate" hreflang="en" href="${SITE}${alt.en}">\n` : ""}<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+${alt ? `<link rel="alternate" hreflang="tr" href="${SITE}${alt.tr}">\n<link rel="alternate" hreflang="en" href="${SITE}${alt.en}">\n<link rel="alternate" hreflang="x-default" href="${SITE}${alt.tr}">\n` : ""}<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#D41367">
@@ -100,9 +130,16 @@ ${alt ? `<link rel="alternate" hreflang="tr" href="${SITE}${alt.tr}">\n<link rel
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE}${url}">
-<meta property="og:image" content="${SITE}/assets/og-image.jpg">
+<meta property="og:image" content="${SITE}${image}">
+<meta property="og:image:alt" content="${esc(title)}">
 <meta property="og:locale" content="${T[l].locale}">
+<meta property="og:locale:alternate" content="${l === "tr" ? "en_US" : "tr_TR"}">
+${published ? `<meta property="article:published_time" content="${published}">\n<meta property="article:modified_time" content="${modified || published}">\n` : ""}<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="author" content="Ankara Anıttepe Rotaract Kulübü">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${SITE}${image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap">
@@ -110,7 +147,7 @@ ${alt ? `<link rel="alternate" hreflang="tr" href="${SITE}${alt.tr}">\n<link rel
 </head>
 <body>
 <header class="hdr"><div class="wrap">
-  <a class="lg" href="${T[l].homeHref}" aria-label="${T[l].home}"><img src="/assets/logo-cranberry.webp" alt="Ankara Anıttepe Rotaract Kulübü logosu"></a>
+  <a class="lg" href="${T[l].homeHref}" aria-label="${T[l].home}"><img src="/assets/logo-cranberry.webp" alt="Ankara Anıttepe Rotaract Kulübü logosu" width="${LOGO[0]}" height="${LOGO[1]}"></a>
   <nav aria-label="Site"><a href="${T[l].homeHref}">${T[l].home}</a><a href="${T[l].base}" aria-current="page">${T[l].blog}</a><a href="${alt ? (l === "tr" ? alt.en : alt.tr) : T[l].otherHref}" lang="${l === "tr" ? "en" : "tr"}">${T[l].other}</a></nav>
 </div></header>
 `;
@@ -119,11 +156,17 @@ const foot = l => `<footer class="ftr"><div class="wrap"><span>© 2026 Ankara An
 </body>
 </html>
 `;
-const card = (p, l, h = "h2") => { const c = p[l]; return `<li class="card" data-src="${p.source}"><a href="${T[l].base}${p.slug}.html">${chip(p.source, l)}<${h}>${esc(c.title)}</${h}><p>${esc(c.excerpt)}</p><span class="meta">${fmtDate(p.date, l)} · ${p.minutes} ${T[l].read}</span></a></li>`; };
+const card = (p, l, h = "h2") => { const c = p[l]; return `<li class="card" data-src="${p.source}"><a href="${T[l].base}${p.slug}.html">${p.hero ? img(p.hero, "", { cls: "thumb" }) : ""}${chip(p.source, l)}<${h}>${esc(c.title)}</${h}><p>${esc(c.excerpt)}</p><span class="meta">${fmtDate(p.date, l)} · ${p.minutes} ${T[l].read}</span></a></li>`; };
 
-function block([k, a, b]) {
+const slugify = s => String(s).toLocaleLowerCase("tr").replace(/[çğıöşüâî]/g, c => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", â: "a", î: "i" })[c]).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const img = (src, alt, { eager = false, cls = "" } = {}) => { const [w, h] = IMG_SIZE[src] || [1200, 630]; return `<img${cls ? ` class="${cls}"` : ""} src="${src}" alt="${esc(alt)}" width="${w}" height="${h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`; };
+function block([k, a, b, c]) {
   if (k === "p") return `<p>${a}</p>`;
-  if (k === "h2") return `<h2>${esc(a)}</h2>`;
+  if (k === "h2") return `<h2 id="${slugify(a)}">${esc(a)}</h2>`;
+  if (k === "h3") return `<h3>${esc(a)}</h3>`;
+  if (k === "img") return `<figure>${img(a, b)}${c ? `<figcaption>${c}</figcaption>` : ""}</figure>`;
+  if (k === "table") return `<div class="tblw"><table><thead><tr>${a.map(x => `<th scope="col">${esc(x)}</th>`).join("")}</tr></thead><tbody>${b.map(r => `<tr>${r.map((x, i) => i ? `<td>${x}</td>` : `<th scope="row">${x}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  if (k === "note") return `<p class="note">${a}</p>`;
   if (k === "list") return `<ul>${a.map(x => `<li>${x}</li>`).join("")}</ul>`;
   if (k === "quote") return `<blockquote><p>“${esc(a)}”</p><cite>${esc(b)}</cite></blockquote>`;
   if (k === "test") return `<div class="fourway"><p>${esc(a)}</p><ol>${b.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
@@ -135,7 +178,7 @@ function block([k, a, b]) {
 function listPage(l) {
   const t = T[l];
   const srcs = [...new Set(posts.map(p => p.source))];
-  return head(l, { title: `${t.title} · Ankara Anıttepe Rotaract Kulübü`, desc: t.desc, url: t.base, alt: { tr: "/blog/", en: "/en/blog/" } }) + `
+  return head(l, { title: t.title, desc: t.desc, url: t.base, alt: { tr: "/blog/", en: "/en/blog/" } }) + `
 <main id="main"><div class="wrap">
   <span class="kicker">${t.kicker}</span>
   <h1>${t.h1}</h1>
@@ -152,24 +195,39 @@ document.querySelectorAll(".filters button").forEach(b=>b.addEventListener("clic
 ` + foot(l);
 }
 
+const strip = s => String(s).replace(/<[^>]+>/g, "");
 function postPage(p, l) {
-  const t = T[l], c = p[l], s = SOURCES[p.source];
-  const others = posts.filter(x => x !== p).sort((a, b) => (b.source !== p.source) - (a.source !== p.source)).slice(0, 3);
-  const ld = { "@context": "https://schema.org", "@type": "BlogPosting", headline: c.title, description: c.excerpt, datePublished: p.date, inLanguage: l, url: `${SITE}${t.base}${p.slug}.html`, publisher: { "@type": "Organization", name: "Ankara Anıttepe Rotaract Kulübü", url: SITE + "/" }, isBasedOn: p.link };
-  return head(l, { title: `${c.title} · Blog`, desc: c.excerpt, url: `${t.base}${p.slug}.html`, alt: { tr: `/blog/${p.slug}.html`, en: `/en/blog/${p.slug}.html` }, type: "article" }) + `
+  const t = T[l], c = p[l], s = SOURCES[p.source], url = `${SITE}${t.base}${p.slug}.html`;
+  // İlgili yazılar: önce elle seçilenler (iç link ağı), sonra farklı kaynaklardan
+  const rel = (p.related || (p.slug === "rotaract-nedir" ? [] : ["rotaract-nedir"])).map(r => posts.find(x => x.slug === r)).filter(Boolean);
+  const others = [...rel, ...posts.filter(x => x !== p && !rel.includes(x)).sort((a, b) => (b.source !== p.source) - (a.source !== p.source))].slice(0, 3);
+  const h2s = c.body.filter(x => x[0] === "h2").map(x => x[1]);
+  const image = p.og || "/assets/og-image.jpg";
+  const org = { "@type": "Organization", "@id": SITE + "/#org", name: "Ankara Anıttepe Rotaract Kulübü", url: SITE + "/", logo: SITE + "/assets/icons/icon-192.png" };
+  const graph = [
+    { "@type": "BlogPosting", headline: c.title, description: c.excerpt, datePublished: p.date, dateModified: p.updated || p.date, inLanguage: l, url, mainEntityOfPage: url, image: [SITE + image], author: org, publisher: org, ...(c.keywords ? { keywords: c.keywords.join(", ") } : {}), ...(p.about ? { about: p.about.map(n => ({ "@type": "Thing", name: n })) } : {}), ...(p.refs ? { citation: p.refs.map(r => r[1]) } : { isBasedOn: p.link }) },
+    { "@type": "BreadcrumbList", itemListElement: [[t.home, SITE + t.homeHref], [t.blog, SITE + t.base], [c.title, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
+  ];
+  if (c.faq) graph.push({ "@type": "FAQPage", mainEntity: c.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: strip(a) } })) });
+  const refs = p.refs || [[s[l], p.link]];
+  return head(l, { title: c.seoTitle || (c.title.length > 52 ? c.title : `${c.title} · Blog`), desc: c.desc || c.excerpt, url: `${t.base}${p.slug}.html`, alt: { tr: `/blog/${p.slug}.html`, en: `/en/blog/${p.slug}.html` }, type: "article", image, published: p.date, modified: p.updated }) + `
 <main id="main"><div class="wrap narrow">
-  <a class="back" href="${t.base}">${t.back}</a>
+  <nav class="crumbs" aria-label="${l === "tr" ? "Konum" : "Breadcrumb"}"><a href="${t.homeHref}">${t.home}</a> › <a href="${t.base}">${t.blog}</a></nav>
   <article>
     ${chip(p.source, l)}
     <h1>${esc(c.title)}</h1>
-    <p class="meta">${fmtDate(p.date, l)} · ${p.minutes} ${t.read}</p>
+    <p class="meta">${l === "tr" ? "Ankara Anıttepe Rotaract Kulübü" : "Ankara Anıttepe Rotaract Club"} · <time datetime="${p.date}">${fmtDate(p.date, l)}</time>${p.updated && p.updated !== p.date ? ` · ${t.updated} <time datetime="${p.updated}">${fmtDate(p.updated, l)}</time>` : ""} · ${p.minutes} ${t.read}</p>
+    ${p.hero ? `<figure class="hero">${img(p.hero, c.heroAlt || c.title, { eager: true })}</figure>` : ""}
+    ${c.tldr ? `<div class="tldr"><b>${t.tldr}</b><p>${c.tldr}</p></div>` : ""}
+    ${h2s.length >= 3 ? `<nav class="toc" aria-labelledby="toc-h"><b id="toc-h">${t.toc}</b><ol>${h2s.map(h => `<li><a href="#${slugify(h)}">${esc(h)}</a></li>`).join("")}${c.faq ? `<li><a href="#sss">${t.faq}</a></li>` : ""}</ol></nav>` : ""}
     <div class="prose">${c.body.map(block).join("\n")}</div>
+    ${c.faq ? `<section class="faq" aria-labelledby="sss"><h2 id="sss">${t.faq}</h2>${c.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join("")}</section>` : ""}
     ${c.cta ? `<a class="btn" href="${c.cta[1]}">${esc(c.cta[0])}</a>` : ""}
-    <aside class="source"><b>${t.source}: ${esc(s[l])}</b><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https:\/\//, ""))}</a>${p.source !== "aa" ? `<small>${t.note}</small>` : ""}</aside>
+    <aside class="source"><b>${refs.length > 1 ? t.refs : `${t.source}: ${esc(refs[0][0])}`}</b>${refs.length > 1 ? `<ul>${refs.map(([n, u]) => `<li>${esc(n)}: <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>`).join("")}</ul>` : `<a href="${esc(refs[0][1])}" target="_blank" rel="noopener">${esc(refs[0][1].replace(/^https:\/\//, ""))}</a>`}${p.source !== "aa" ? `<small>${t.note}</small>` : ""}</aside>
   </article>
   <section class="more" aria-labelledby="more-h"><h2 id="more-h">${t.more}</h2><ul class="cards">${others.map(x => card(x, l, "h3")).join("")}</ul></section>
 </div></main>
-<script type="application/ld+json">${JSON.stringify(ld)}</script>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph })}</script>
 ` + foot(l);
 }
 
@@ -232,7 +290,26 @@ injectHome("../anittepe-rotaract-en.html", "en");
 // Site haritası
 const sm = path.join(ROOT, "sitemap.xml");
 let x = fs.readFileSync(sm, "utf8").replace(/\r\n/g, "\n").replace(/\n  <!-- BLOG -->[\s\S]*?<!-- \/BLOG -->/, "");
-const urls = ["/blog/", "/en/blog/", ...posts.flatMap(p => [`/blog/${p.slug}.html`, `/en/blog/${p.slug}.html`])];
-x = x.replace("</urlset>", `  <!-- BLOG -->\n${urls.map(u => `  <url>\n    <loc>${SITE}${u}</loc>\n  </url>`).join("\n")}\n  <!-- /BLOG -->\n</urlset>`);
+const lm = p => p.updated || p.date, newest = posts.map(lm).sort().at(-1);
+const urls = [["/blog/", newest], ["/en/blog/", newest], ...posts.flatMap(p => [[`/blog/${p.slug}.html`, lm(p)], [`/en/blog/${p.slug}.html`, lm(p)]])];
+x = x.replace("</urlset>", `  <!-- BLOG -->\n${urls.map(([u, d]) => `  <url>\n    <loc>${SITE}${u}</loc>\n    <lastmod>${d}</lastmod>\n  </url>`).join("\n")}\n  <!-- /BLOG -->\n</urlset>`);
 fs.writeFileSync(sm, x);
+
+// llms.txt: yapay zekâ arama motorları için sitenin özeti ve rehber yazıların listesi
+const llms = `# Ankara Anıttepe Rotaract Kulübü
+
+> Ankara Anıttepe Rotaract Kulübü, Kasım 1996'dan beri Ankara'da çalışan, Rotary Bölge 2430'a bağlı topluluk tabanlı bir Rotaract kulübüdür. Sponsor kulübü Ankara Anıttepe Rotary Kulübü'dür. Rotaract, Rotary International'ın 18 yaş ve üzeri gençler için kurduğu gönüllü hizmet kulübüdür.
+
+- Site: ${SITE}/
+- İngilizce: ${SITE}/en/
+- Misafir olarak katılım formu: ${SITE}/#basvuru
+- Instagram: https://www.instagram.com/anitteperotaract/
+
+## Rotaract rehberleri (Türkçe)
+${posts.map(p => `- [${p.tr.title}](${SITE}/blog/${p.slug}.html): ${p.tr.excerpt}`).join("\n")}
+
+## Guides (English)
+${posts.map(p => `- [${p.en.title}](${SITE}/en/blog/${p.slug}.html): ${p.en.excerpt}`).join("\n")}
+`;
+fs.writeFileSync(path.join(ROOT, "llms.txt"), llms);
 console.log(`${posts.length} yazı × 2 dil üretildi`);

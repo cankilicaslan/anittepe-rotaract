@@ -6,7 +6,10 @@ export const SOURCES = {
   aa: { tr: "Ankara Anıttepe Rotaract", en: "Ankara Anıttepe Rotaract", short: "anitteperotaract.org", color: "#D41367" },
 };
 
+import { SEO_POSTS } from "./posts-seo.mjs";
+
 export const POSTS = [
+  ...SEO_POSTS,
   {
     slug: "rotary-nin-hikayesi", source: "ri", date: "2026-11-29", minutes: 3,
     link: "https://www.rotary.org/en/about-rotary/history",
@@ -248,11 +251,16 @@ export const POSTS = [
     },
   },
   {
-    slug: "rotaract-nedir-nasil-katilirim", source: "aa", date: "2026-11-23", minutes: 2,
+    slug: "rotaract-nedir-nasil-katilirim", source: "aa", date: "2026-11-23", updated: "2026-11-29", minutes: 3,
+    related: ["rotaract-nedir", "rotaract-uyelik-sartlari-ve-yas-siniri", "rotaract-in-faydalari"],
     link: "https://anitteperotaract.org/#uyelik",
     tr: {
-      title: "Rotaract nedir, aramıza nasıl katılırsın?",
-      excerpt: "1968’de doğan bir gençlik hareketi ve beş adımda Ankara Anıttepe Rotaract üyeliği.",
+      title: "Ankara’da Rotaract: Anıttepe Rotaract’a nasıl katılırsın?",
+      seoTitle: "Ankara Rotaract Kulübü: Anıttepe Rotaract’a Nasıl Katılırım?",
+      desc: "Ankara’da Rotaract kulübü mü arıyorsun? 1996’dan beri Bölge 2430’da çalışan Anıttepe Rotaract’a beş adımda nasıl üye olunur, toplantılar ne zaman?",
+      excerpt: "Ankara’da bir Rotaract kulübüne katılmak isteyenler için: toplantılarımız, dönemimiz ve beş adımda Anıttepe Rotaract üyeliği.",
+      keywords: ["rotaract ankara", "ankara rotaract kulübü", "anıttepe rotaract", "rotaract nasıl üye olunur"],
+      tldr: "Ankara Anıttepe Rotaract Kulübü, Kasım 1996’dan beri Ankara’da çalışan, Rotary Bölge 2430’a bağlı topluluk tabanlı bir Rotaract kulübüdür. İki haftada bir perşembe akşamı 19.30’da toplanırız. Üyelik beş adımdan oluşur: misafir ol, Rotary’yi tanı, 5 toplantıya katıl, başvur ve rozet töreniyle üye ol.",
       body: [
         ["p", "Rotary International, genç yetişkinlere topluma hizmet etme ve liderlik becerilerini geliştirme fırsatı sunmak için Ocak 1968’de Rotaract programını onayladı. İlk Rotaract kulübü 13 Mart 1968’de ABD’nin Charlotte kentinde resmen tanındı. Bugün dünyanın her yerinde 18 yaş ve üzerindeki gençler Rotaract kulüplerinde topluluk liderleriyle fikir alışverişi yapıyor, liderlik ve mesleki becerilerini geliştiriyor ve hizmet ederken eğleniyor."],
         ["h2", "Bizde bir Rotaract dönemi"],
@@ -260,12 +268,23 @@ export const POSTS = [
         ["h2", "Beş adımda üyelik"],
         ["steps", ["Misafir ol", "Rotary’yi tanı", "5 toplantıya katıl", "Başvurunu yap", "Rozet töreni"]],
         ["p", "İlk adım tanışmak: Anasayfamızdaki kısa formu doldurup katılmak istediğin toplantıyı seçmen yeterli. Seni toplantımızda konuk edelim."],
+        ["h2", "Katılmadan önce bilmen gerekenler"],
+        ["p", "Rotaract’ı hiç bilmiyorsan önce <a href=\"/blog/rotaract-nedir.html\">Rotaract nedir?</a> rehberimize göz at. Yaş ve aidat gibi sorular için <a href=\"/blog/rotaract-uyelik-sartlari-ve-yas-siniri.html\">Rotaract üyelik şartları ve yaş sınırı</a>, bir dönemde neler yaptığımızı görmek için <a href=\"/blog/rotaract-ne-is-yapar-proje-ornekleri.html\">proje örneklerimiz</a> yazılarını okuyabilirsin. Kulübümüzün 30 yıllık hikâyesi ise <a href=\"/blog/anittepe-rotaract-ta-30-yil.html\">Anıttepe Rotaract’ta 30 yıl</a> yazısında."],
+      ],
+      faq: [
+        ["Ankara’da Rotaract kulübü var mı?", "Evet. Ankara’da Rotary Bölge 2430’a bağlı birçok Rotaract kulübü var. Ankara Anıttepe Rotaract Kulübü bunlardan biri ve 1996’dan beri çalışıyor."],
+        ["Anıttepe Rotaract ne zaman toplanıyor?", "İki haftada bir perşembe akşamı 19.30’da. Sıradaki toplantının tarihi anasayfamızda yazar."],
+        ["Üye olmak için kaç toplantıya katılmam gerekir?", "Başvurudan önce misafir olarak 5 toplantıya katılmanı bekliyoruz; böylece kulübü ve projeleri tanımış olursun."],
+        ["Kimler üye olabilir?", "Kulübümüz ağırlıklı olarak 18–30 yaş arası öğrenci ve çalışan gençlerden oluşur."],
       ],
       cta: ["Misafir olarak katıl", "/#basvuru"],
     },
     en: {
-      title: "What is Rotaract, and how can you join us?",
-      excerpt: "A youth movement born in 1968, and membership at Ankara Anıttepe Rotaract in five steps.",
+      title: "Rotaract in Ankara: how to join Anıttepe Rotaract",
+      desc: "Looking for a Rotaract club in Ankara? How to join Ankara Anıttepe Rotaract Club, active in Rotary District 2430 since 1996, in five steps.",
+      seoTitle: "Rotaract Club in Ankara: How to Join Anıttepe Rotaract",
+      excerpt: "For anyone looking to join a Rotaract club in Ankara: our meetings, our year and membership in five steps.",
+      tldr: "Ankara Anıttepe Rotaract Club is a community-based Rotaract club in Rotary District 2430, active in Ankara since November 1996. We meet every other Thursday at 19:30. Membership takes five steps: be our guest, get to know Rotary, attend 5 meetings, apply and receive your pin.",
       body: [
         ["p", "Rotary International approved the Rotaract program in January 1968 to give young adults the chance to serve their communities and develop leadership skills. The first Rotaract club was officially recognized on 13 March 1968 in Charlotte, USA. Today, people ages 18 and older around the world exchange ideas with community leaders, develop leadership and professional skills, and have fun through service in Rotaract clubs."],
         ["h2", "A Rotaract term with us"],
@@ -273,6 +292,12 @@ export const POSTS = [
         ["h2", "Membership in five steps"],
         ["steps", ["Be our guest", "Get to know Rotary", "Attend 5 meetings", "Apply", "Pin ceremony"]],
         ["p", "The first step is getting to know each other: fill in the short form on our homepage and choose the meeting you would like to attend. We will host you."],
+        ["p", "New to Rotaract? Read <a href=\"/en/blog/rotaract-nedir.html\">What is Rotaract?</a> and <a href=\"/en/blog/rotaract-uyelik-sartlari-ve-yas-siniri.html\">membership requirements and age limit</a>."],
+      ],
+      faq: [
+        ["Is there a Rotaract club in Ankara?", "Yes. Several Rotaract clubs in Rotary District 2430 are based in Ankara. Ankara Anıttepe Rotaract Club is one of them and has been active since 1996."],
+        ["When does Anıttepe Rotaract meet?", "Every other Thursday at 19:30. The next meeting date is on our homepage."],
+        ["How many meetings before I can join?", "We ask guests to attend 5 meetings before applying, so you get to know the club and its projects."],
       ],
       cta: ["Join as a guest", "/en/#basvuru"],
     },

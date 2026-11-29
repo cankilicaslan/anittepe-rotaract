@@ -641,6 +641,7 @@ tr.pf-com:focus-visible{outline:2px solid var(--cran,#D41367);outline-offset:-2p
 .m-guests{margin-top:28px}
 .m-guests-h{display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .m-guests-h h2{margin:0;font-size:1.15rem}
+.m-guests-h #g-add{margin-left:auto}
 .m-gnote{margin:0 0 10px;font-size:.84rem}
 .m-empty-g{margin:8px 0 0;font-size:.86rem}
 

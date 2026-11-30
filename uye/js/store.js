@@ -1,8 +1,8 @@
 // Veri katmanı. Aynı arayüzün iki uygulaması var:
 //  - demo: localStorage (yalnızca bu tarayıcı, güvenlik yok, denemek için)
 //  - supabase: gerçek kimlik doğrulama + Postgres RLS (asıl yetki sınırı orada)
-import { CONFIG } from "./config.js?v=202611301511";
-import { can, hasRole, hasAnyRole } from "./roles.js?v=202611301511";
+import { CONFIG } from "./config.js?v=202611302102";
+import { can, hasRole, hasAnyRole } from "./roles.js?v=202611302102";
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
 // Yerel tarih (toISOString UTC verir; Türkiye UTC+3 olduğu için gece 03.00'ten önce bir önceki günü döndürürdü).
@@ -430,6 +430,11 @@ function demoStore() {
     async updateMyGuest() { throw new Error("Demo modunda misafir hesabıyla giriş yok."); },
     async uploadGuestPhoto() { throw new Error("Demo modunda misafir hesabıyla giriş yok."); },
     async getGuestPrivate(id) { return can(me(), "yoklama") ? clone((S.guestPrivates || {})[id] || {}) : {}; },
+    async deleteMember(id) {
+      if (!hasRole(me(), "baskan")) throw new Error("Üyeyi yalnızca Başkan silebilir.");
+      if (id === me().id) throw new Error("Kendi hesabını silemezsin.");
+      S.profiles = S.profiles.filter(m => m.id !== id); save();
+    },
     async deleteGuest(id) { need("yoklama"); S.guests = S.guests.filter(g => g.id !== id); S.guestAtt = S.guestAtt.filter(a => a.guest_id !== id); save(); },
     async listGuestAttendance() { return can(me(), "yoklama") ? clone(S.guestAtt) : []; },
     async listGuestPhotos() { return (S.guests || []).filter(g => g.photo_url).map(g => ({ id: g.id, full_name: g.full_name, photo_url: g.photo_url })); },
@@ -821,6 +826,7 @@ async function supabaseStore() {
     async deleteProject(id) { ok(await sb.from("projects").delete().eq("id", id)); },
     async listCalendarProjects() { const t = await term(); return ok(await byTerm(sb.from("projects").select("*"), t).order("date")); },
     async addMember(d) { const r = await fn("invite-member", d); return r.profile; },
+    async deleteMember(id) { return await fn("invite-member", { kind: "delete", member_id: id }); },
     // Misafiri üye yap: davet (profil) + sunucuda devam/aidat aktarımı ve misafir kaydının silinmesi.
     async convertGuest({ guest_id, full_name, email, phone, joined_at }) {
       // Panel hesabı olan misafir: aynı hesaba üye profili açılır (yeni davet gitmez)

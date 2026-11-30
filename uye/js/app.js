@@ -1,6 +1,6 @@
-import * as BP from "./board-plan.js?v=202611301511";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611301511";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611301511";
+import * as BP from "./board-plan.js?v=202611302102";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611302102";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611302102";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1043,9 +1043,18 @@ ${!isNew && accs ? `<div class="pm-row"><button type="button" class="btn ghost s
       <p class="role-grp">Diğer</p>
       <label class="check${me.is_owner ? "" : " locked"}"${me.is_owner ? "" : ' title="Yalnızca site sahibi değiştirebilir"'}><input type="checkbox" name="past_president" ${m.past_president ? "checked" : ""}${me.is_owner ? "" : " disabled"}> Geçmiş dönem başkanı (tüm panelleri görür)</label>
     </div></fieldset>
-    <div class="row"><button class="btn" value="save">Kaydet</button><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button></div>
+    <div class="row"><button class="btn" value="save">Kaydet</button><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button>${!isNew && hasRole(me, "baskan") && m.id !== me.id ? '<div class="spacer"></div><button type="button" class="btn danger" id="m-del">Üyeyi sil</button>' : ""}</div>
   </form>`;
   if (!dlg.open) dlg.showModal();
+  const mDel = dlg.querySelector("#m-del");
+  if (mDel) mDel.onclick = async () => {
+    const typed = prompt(`${m.full_name} kalıcı olarak silinecek: panel hesabı, yoklama ve aidat kayıtları da silinir ve geri alınamaz.\n\nKulüpten ayrılan biri için “Durum”u Pasif yapman yeterli olabilir.\n\nSilmek için kişinin adını aynen yaz:`);
+    if (typed == null) return;
+    if (typed.trim().toLocaleLowerCase("tr") !== String(m.full_name).trim().toLocaleLowerCase("tr")) return fail("Ad eşleşmedi; üye silinmedi.");
+    mDel.disabled = true; mDel.textContent = "Siliniyor…";
+    try { await store.deleteMember(m.id); dlg.close(); toast(`${esc(m.full_name)} silindi.`); refresh(); }
+    catch (er) { fail(er); mDel.disabled = false; mDel.textContent = "Üyeyi sil"; }
+  };
   // Pencerenin dışına (karartılmış alana) tıklanınca kapanır.
   // (Basma da bırakma da dışarıda olmalı; metin seçerken dışarı kayınca kapanmaz.)
   const outside = e => { if (e.target !== dlg) return false; const r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
@@ -1147,9 +1156,16 @@ async function editGuest(g) {
     </div>
     <div class="g-acct">${g.user_id ? '<span class="tag ok">Panel hesabı var</span> <small class="muted">Misafir panele kendi şifresiyle girer.</small>'
       : `<button type="button" class="btn ghost sm" id="g-invite" ${g.email ? "" : "disabled"}>Panele davet et</button> <small class="muted">${g.email ? "E-posta adresine şifre belirleme bağlantısı gider." : "Davet için önce e-posta adresini kaydet."}</small>`}</div>
-    <div class="row"><button class="btn" value="save">Kaydet</button><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button></div>
+    <div class="row"><button class="btn" value="save">Kaydet</button><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button>${can(me, "yoklama", "edit") ? '<div class="spacer"></div><button type="button" class="btn danger" id="g-del">Misafiri sil</button>' : ""}</div>
   </form>`;
   if (!dlg.open) dlg.showModal();
+  const gDel = dlg.querySelector("#g-del");
+  if (gDel) gDel.onclick = async () => {
+    if (!confirm(`${g.full_name} misafir listesinden ve tüm yoklama kayıtlarından silinsin mi? Bu işlem geri alınamaz.`)) return;
+    gDel.disabled = true;
+    try { await store.deleteGuest(g.id); dlg.close(); toast(`${esc(g.full_name)} silindi.`); refresh(); }
+    catch (er) { fail(er); gDel.disabled = false; }
+  };
   const outside = e => { if (e.target !== dlg) return false; const r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   let downOut = false;
   dlg.onpointerdown = e => { downOut = outside(e); };
@@ -2256,7 +2272,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202611301511");
+  const { mountComposer } = await import("./composer.js?v=202611302102");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2265,7 +2281,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202611301511");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202611302102");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

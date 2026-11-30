@@ -97,6 +97,25 @@ function instagramHandle(v: unknown): string | null {
   return h ? h.slice(0, 30) : null;
 }
 
+// Üyeyi tamamen siler: giriş hesabı + profil (yoklama, aidat gibi bağlı kayıtlar veritabanında zincirleme silinir).
+// Body { kind: "delete", member_id }. Yalnızca Başkan ya da site sahibi; kendini ve site sahibini silemez.
+async function deleteMember(req: Request, input: Record<string, unknown>): Promise<Response> {
+  const { user } = await requireBaskan(req);
+  const id = str(input.member_id, 40);
+  if (!id) throw new HttpError(400, "Üye seçilmedi.");
+  if (id === user.id) throw new HttpError(400, "Kendi hesabını silemezsin.");
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: owner } = await admin.from("app_owners").select("user_id").eq("user_id", id).maybeSingle();
+  if (owner) throw new HttpError(403, "Site sahibinin hesabı silinemez.");
+  const { data: p } = await admin.from("profiles").select("id, full_name").eq("id", id).maybeSingle();
+  if (!p) throw new HttpError(404, "Üye bulunamadı.");
+  const { error } = await admin.auth.admin.deleteUser(id);
+  if (error && !/not found/i.test(error.message)) throw new HttpError(500, "Üye silinemedi: " + error.message);
+  // Giriş hesabı yoksa profil doğrudan silinir
+  await admin.from("profiles").delete().eq("id", id);
+  return json({ ok: true, deleted: id, full_name: p.full_name });
+}
+
 async function sendLoginMails(req: Request, input: Record<string, unknown>): Promise<Response> {
   await requireBaskan(req, true);
   const ids = Array.isArray(input.member_ids) ? input.member_ids.filter((x) => typeof x === "string").slice(0, 60) as string[] : [];
@@ -216,6 +235,7 @@ Deno.serve(async (req: Request) => {
     }
     if (input.kind === "guest") return await inviteGuest(req, input);
     if (input.kind === "login") return await sendLoginMails(req, input);
+    if (input.kind === "delete") return await deleteMember(req, input);
     await requireBaskan(req);
 
     const fullName = str(input.full_name, 120);

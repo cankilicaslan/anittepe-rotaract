@@ -1085,3 +1085,20 @@ tr.pf-com:focus-visible{outline:2px solid var(--cran,#D41367);outline-offset:-2p
 .qz-p i{font-style:normal;font-size:clamp(2rem,4vw,3.4rem);font-weight:800;display:grid;place-items:center;width:100%}
 .qz-p.p1{min-height:240px;background:#F7A81B;color:#3A2200}.qz-p.p2{min-height:190px}.qz-p.p3{min-height:150px}
 @media (max-width:700px){.qz-opts{grid-template-columns:1fr}.qz-act{justify-content:stretch}.qz-act .btn{flex:1}}
+
+/* ---------- Toplantı takvimi ---------- */
+.mp-card{display:grid;gap:14px}
+.mp-now{margin:0;padding:12px 16px;border-radius:14px;background:#FCE6EF;color:#A30C4D}
+.mp-shift{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}
+.mp-shift input{width:18px;height:18px;accent-color:#D41367}
+.mp-table input{width:100%;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line,#EFE3E9);background:#fff}
+.mp-table input:focus{outline:none;border-color:#D41367}
+.mp-table th[scope=row] b{display:block}
+.mp-date{display:flex;align-items:center;gap:8px}
+.mp-day{font-weight:700;color:#6E5F69;min-width:30px}
+.mp-table tr.mp-next{background:#FFF6E3}
+.mp-table tr.mp-dirty{background:#FCE6EF}
+.mp-table tr.mp-past{opacity:.75}
+.mp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.mp-actions .spacer{flex:1}
+.mp-pastbox summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}

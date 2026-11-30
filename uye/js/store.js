@@ -1,8 +1,8 @@
 // Veri katmanı. Aynı arayüzün iki uygulaması var:
 //  - demo: localStorage (yalnızca bu tarayıcı, güvenlik yok, denemek için)
 //  - supabase: gerçek kimlik doğrulama + Postgres RLS (asıl yetki sınırı orada)
-import { CONFIG } from "./config.js?v=202611291746";
-import { can, hasRole, hasAnyRole } from "./roles.js?v=202611291746";
+import { CONFIG } from "./config.js?v=202611301511";
+import { can, hasRole, hasAnyRole } from "./roles.js?v=202611301511";
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
 // Yerel tarih (toISOString UTC verir; Türkiye UTC+3 olduğu için gece 03.00'ten önce bir önceki günü döndürürdü).
@@ -323,6 +323,12 @@ function demoStore() {
     async saveBoardPlan(slots) { if (!planner() || !S.planTerm) throw new Error("Bu işlem için yetkiniz yok."); (S.boardPlans ||= {})[S.planTerm.id] = clone(slots); save(); },
     async listMeetings() { return clone(S.meetings.filter(m => (m.term_id || S.term.id) === curT().id)).sort((a, b) => a.term_no - b.term_no); },
     async updateMeeting(id, patch) { need("yoklama"); Object.assign(S.meetings.find(m => m.id === id), patch); save(); },
+    async addMeeting(m) {
+      need("yoklama");
+      const list = S.meetings.filter(x => (x.term_id || S.term.id) === curT().id), last = list.sort((a, b) => a.term_no - b.term_no).at(-1);
+      const n = { id: uid(), term_id: curT().id, term_no: (last?.term_no || 0) + 1, club_no: (last?.club_no || 0) + 1, note: "", ...m };
+      S.meetings.push(n); save(); return clone(n);
+    },
     async listAttendance() {
       const m = me();
       return clone(can(m, "yoklama") ? S.attendance : S.attendance.filter(a => a.member_id === m?.id));
@@ -702,6 +708,13 @@ async function supabaseStore() {
     },
     async listMeetings() { const t = await term(); return ok(await sb.from("meetings").select("*").eq("term_id", t.id).order("term_no")); },
     async updateMeeting(id, patch) { ok(await sb.from("meetings").update(patch).eq("id", id)); },
+    async addMeeting(m) {
+      const t = await term();
+      const { data: last } = await sb.from("meetings").select("term_no, club_no").eq("term_id", t.id).order("term_no", { ascending: false }).limit(1).maybeSingle();
+      let club = last?.club_no;
+      if (!club) { const { data: g } = await sb.from("meetings").select("club_no").order("club_no", { ascending: false }).limit(1).maybeSingle(); club = g?.club_no || 0; }
+      return ok(await sb.from("meetings").insert({ term_id: t.id, term_no: (last?.term_no || 0) + 1, club_no: club + 1, ...m }).select().single());
+    },
     async listAttendance() {
       // Yalnızca güncel dönem: aksi halde birkaç dönem sonra PostgREST'in 1000 satır sınırına takılıp istatistikler sessizce bozulur.
       const t = await term();

@@ -766,7 +766,7 @@ footer.site{padding-top:44px}
           <div class="ticket-body">
             <span class="ticket-no" id="mNo">611th meeting · 12th of the term</span>
             <p class="m-title" id="mTitle">Next meeting: Thursday 19 November, 7:30 pm</p>
-            <p>Hybrid Hub, Ankara</p>
+            <p id="mPlace">Hybrid Hub, Ankara</p>
             <div class="cd tn">
               <div><b id="cD">–</b><span>days</span></div>
               <div><b id="cH">–</b><span>hours</span></div>
@@ -1206,12 +1206,17 @@ footer.site{padding-top:44px}
     const termEnd=new Date(2027,6,1);
     return {d,no:ANCHOR_NO+k,term:d<termEnd?ANCHOR_TERM+k:null};
   }
+  // Toplantı tarihleri panelden (Sekreter/Başkan > Toplantı takvimi) güncellenir; veri gelmezse yukarıdaki 14 günlük kural kullanılır
+  let LIVE=null;const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  function upcoming(from,n){if(LIVE){const l=LIVE.filter(m=>m.d>from);if(l.length)return l.slice(0,n)}const out=[];for(let i=0;i<n;i++){const m=nextMeeting(from);out.push(m);from=new Date(m.d.getTime()+60000)}return out}
   const pad=n=>String(n).padStart(2,"0");
+  const hm=(d,s)=>pad(d.getHours())+s+pad(d.getMinutes());
   function renderMeeting(){
-    const t=new Date();const {d,no,term}=nextMeeting(t);
+    const t=new Date();const mt=upcoming(t,1)[0];const {d,no,term}=mt;
+    const pl=$("#mPlace");if(pl)pl.textContent=(mt.place||"HybridHub")+", Ankara";
     $("#mDay").textContent=d.getDate();$("#mMon").textContent=MONTHS[d.getMonth()];
     $("#mNo").textContent=`${ord(no)} meeting`+(term?` · ${ord(term)} of the term`:"");
-    $("#mTitle").textContent=`Next meeting: Thursday ${d.getDate()} ${MONTHS[d.getMonth()]}, 7:30 pm`;
+    $("#mTitle").textContent=`Next meeting: ${WD[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}, ${hm(d,':')}`;
     let diff=Math.max(0,d-t);const D=Math.floor(diff/864e5);diff-=D*864e5;const H=Math.floor(diff/36e5);diff-=H*36e5;const M=Math.floor(diff/6e4);diff-=M*6e4;const S=Math.floor(diff/1e3);
     $("#cD").textContent=D;$("#cH").textContent=pad(H);$("#cM").textContent=pad(M);$("#cS").textContent=pad(S);
   }
@@ -1253,12 +1258,15 @@ footer.site{padding-top:44px}
 
   // ---------- Guest application ----------
   const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-  (function(){
-    const out=[];let from=new Date();
-    for(let i=0;i<3;i++){const m=nextMeeting(from);out.push(m);from=new Date(m.d.getTime()+60000)}
-    $("#gDates").innerHTML=out.map((m,i)=>`<label><input type="radio" name="gdate" value="${i}"${i===0?" checked":""}><span class="dp"><b>${m.d.getDate()}</b><span>${MONTHS[m.d.getMonth()]}</span><span>${ord(m.no)} meeting</span></span></label>`).join("");
+  function renderDates(){
+    const sel=+((document.querySelector('input[name="gdate"]:checked')||{}).value||0);
+    const out=upcoming(new Date(),3);
+    $("#gDates").innerHTML=out.map((m,i)=>`<label><input type="radio" name="gdate" value="${i}"${i===sel?" checked":""}><span class="dp"><b>${m.d.getDate()}</b><span>${MONTHS[m.d.getMonth()]}</span><span>${ord(m.no)} meeting</span></span></label>`).join("");
     window._gMeetings=out;
-  })();
+  }
+  renderDates();
+  fetch("https://fyjcgfbooajuljebxnil.supabase.co/rest/v1/rpc/public_upcoming_meetings",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_HmlR3dKiWqbTJ1id363IDA_OIsC6GhP",Authorization:"Bearer sb_publishable_HmlR3dKiWqbTJ1id363IDA_OIsC6GhP"},body:'{"p_limit":4}'})
+    .then(r=>r.ok?r.json():null).then(rows=>{if(Array.isArray(rows)&&rows.length){LIVE=rows.map(r=>({d:new Date(r.date+"T"+r.start_time+":00"),no:r.club_no,term:r.term_no,place:r.place,label:r.label}));renderMeeting();renderDates()}}).catch(()=>{});
   const INTERESTS=["Community service projects","Leadership and personal growth","Career and networking","New friends and social events","International connections","Hobbies, arts and culture"];
   $("#gInterest").innerHTML=INTERESTS.map(x=>`<button type="button" aria-pressed="false">${x}</button>`).join("");
   $$("#gInterest button").forEach(b=>b.addEventListener("click",()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true")));
@@ -1282,7 +1290,7 @@ footer.site{padding-top:44px}
     err.hidden=true;
     const m=window._gMeetings[+(document.querySelector('input[name="gdate"]:checked')||{value:0}).value];
     const _l={"name":"Name","mail":"Email","tel":"Phone","birth":"Date of birth","status":"Status","school":"School / job","source":"Heard about us from","interest":"Interests","date":"Meeting they want to attend"};const _b=[[_l.name,name],[_l.mail,mail],[_l.tel,(($("#g-tel")||{}).value||"").trim()],[_l.birth,(v=>v?new Date(v+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"")((($("#g-birth")||{}).value||""))],[_l.status,(($("#g-status")||{}).value||"").trim()],[_l.school,(($("#g-school")||{}).value||"").trim()],[_l.source,(($("#g-source")||{}).value||"").trim()],[_l.interest,$$("#gInterest button[aria-pressed=true]").map(b=>b.textContent).join(", ")],[_l.date,m.d.toLocaleDateString(document.documentElement.lang,{day:"numeric",month:"long",weekday:"long"})+" ("+m.no+")"]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("\n");
-    const _sent=sendMail("Guest application"+": "+name,_b,mail,"misafir",{name,lang:"en",meeting:m.d.getDate()+" "+MONTHS[m.d.getMonth()]+" "+DAYS[m.d.getDay()],meeting_no:String(m.no)});
+    const _sent=sendMail("Guest application"+": "+name,_b,mail,"misafir",{name,lang:"en",meeting:m.d.getDate()+" "+MONTHS[m.d.getMonth()]+" "+DAYS[m.d.getDay()],meeting_no:String(m.no),time:hm(m.d,':'),place:m.place||"HybridHub"});
     $("#gfFields").hidden=true;const done=$("#gDone");done.hidden=false;
     const _e=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c]);
     done.innerHTML=`<div class="ok" aria-hidden="true">✓</div><h3>Application received, ${_e(name.split(" ")[0])}.</h3>

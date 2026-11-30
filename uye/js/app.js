@@ -1,6 +1,6 @@
-import * as BP from "./board-plan.js?v=202611291746";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611291746";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611291746";
+import * as BP from "./board-plan.js?v=202611301511";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202611301511";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202611301511";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -345,6 +345,8 @@ const PAGES = [
   { id: "plan", label: "Gelecek dönemi planla", show: () => isPlanner() },
   { id: "duyurular", label: "Duyurular", panel: "duyuru" },
   { id: "yoklama", label: "Yoklama", panel: "yoklama" },
+  // Toplantı takvimi: Sekreter, Başkan ve site sahibi; anasayfadaki "sıradaki toplantı" ve başvuru formu buradan beslenir
+  { id: "toplantilar", label: "Toplantı takvimi", show: () => can(me, "yoklama", "edit") },
   { id: "wa-toplanti", label: "Toplantı duyurusu (WhatsApp)", panel: "wa-toplanti" },
   { id: "aidat", label: "Aidat", panel: "aidat" },
   { id: "wa-aidat", label: "Aidat hatırlatma (WhatsApp)", panel: "wa-aidat" },
@@ -449,7 +451,7 @@ function shell() {
     const t = await store.ensurePlanTerm(); store.setViewTerm(t);
     if (planSub === "takvim" && !(cal2Month >= "2027-07" && cal2Month <= "2028-06")) cal2Month = "2027-07";
     return planFn(v);
-  } : { profil: viewProfile, takvim: viewCalendar, kulupler: viewClubEvents, "kulup-projeleri": viewClubProjects, duyurular: viewAnnounce, uyeler: viewMembers, yoklama: viewAttendance, aidat: viewDues, kasa: viewTreasury, projeler: viewProjects, instagram: viewInstagram, mektup: viewLetter, site: viewSite, haberler: viewNews, quiz: viewQuiz, arsiv: viewArchive, yukle: viewUpload, bagislar: viewDonations, "proje-formlari": viewProjectForms, "wa-toplanti": viewWaMeeting, "wa-aidat": viewWaDues, plan: viewBoardPlan, "yk-plan": v => viewBoardPlan(v, true) }[id];
+  } : { profil: viewProfile, takvim: viewCalendar, kulupler: viewClubEvents, "kulup-projeleri": viewClubProjects, duyurular: viewAnnounce, uyeler: viewMembers, yoklama: viewAttendance, toplantilar: viewMeetingPlan, aidat: viewDues, kasa: viewTreasury, projeler: viewProjects, instagram: viewInstagram, mektup: viewLetter, site: viewSite, haberler: viewNews, quiz: viewQuiz, arsiv: viewArchive, yukle: viewUpload, bagislar: viewDonations, "proje-formlari": viewProjectForms, "wa-toplanti": viewWaMeeting, "wa-aidat": viewWaDues, plan: viewBoardPlan, "yk-plan": v => viewBoardPlan(v, true) }[id];
   fn(view).catch(e => { view.innerHTML = `<div class="err">${esc(e.message)}</div>`; });
   labelTables(view);
   new MutationObserver(() => labelTables(view)).observe(view, { childList: true, subtree: true });
@@ -1257,6 +1259,78 @@ async function importMembers(file, members) {
 
 /* ------------------------------ Yoklama ------------------------------ */
 let selMeeting = null, attOpen = false; // attOpen: yoklama işleme bölümü açık mı
+// Toplantının saati ve yeri (boşsa kulübün olağan düzeni)
+const mTime = m => String(m?.start_time || "19:30").slice(0, 5);
+const mPlace = m => (m?.place || "").trim() || "HybridHub";
+
+/* ---------------- Toplantı takvimi (Sekreter, Başkan) ---------------- */
+async function viewMeetingPlan(v) {
+  const [term, meetings] = await Promise.all([store.getTerm(), store.listMeetings()]);
+  const todayIso = today();
+  const DAYS_S = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+  const dayOf = iso => iso ? DAYS_S[new Date(iso + "T12:00").getDay()] : "";
+  const rows = meetings.map(m => ({ ...m, _t: mTime(m), _p: (m.place || "").trim(), _l: m.label || "", _d: m.date }));
+  const next = rows.find(r => r.date >= todayIso);
+  const row = r => `<tr data-id="${r.id}" class="${r.date < todayIso ? "mp-past" : ""}${r === next ? " mp-next" : ""}">
+      <th scope="row"><b>${r.term_no}.</b><span class="m-sub">${r.club_no}. kulüp</span></th>
+      <td data-label="Tarih"><div class="mp-date"><input type="date" name="date" value="${esc(r.date)}" aria-label="${r.term_no}. toplantı tarihi"><span class="mp-day">${dayOf(r.date)}</span></div></td>
+      <td data-label="Saat"><input type="time" name="time" value="${esc(r._t)}" step="900" aria-label="${r.term_no}. toplantı saati"></td>
+      <td data-label="Yer"><input type="text" name="place" value="${esc(r._p)}" placeholder="HybridHub" aria-label="${r.term_no}. toplantı yeri"></td>
+      <td data-label="Not"><input type="text" name="label" value="${esc(r._l)}" placeholder="ör. Rotary ortak" aria-label="${r.term_no}. toplantı etiketi"></td>
+    </tr>`;
+  const past = rows.filter(r => r.date < todayIso), up = rows.filter(r => r.date >= todayIso);
+  v.innerHTML = header("Toplantı takvimi", `${esc(term.name)} dönemi. Buradaki tarih, saat ve yer anasayfadaki “Sıradaki toplantı” kartında, misafir başvuru formunda, takvimde ve otomatik toplantı e-postasında kullanılır.`) + `
+    <div class="card mp-card">
+      ${next ? `<p class="mp-now">Sitede görünen sıradaki toplantı: <b>${trDate(next.date)} ${dayOf(next.date)}, ${esc(next._t)}</b> · ${esc(next._p || "HybridHub")} · ${next.club_no}. toplantı</p>` : '<p class="mp-now">Bu dönem için ileri tarihli toplantı yok; sitede eski kurala göre tarih gösterilir.</p>'}
+      <label class="mp-shift"><input type="checkbox" id="mp-shift"> Bir tarihi değiştirince sonraki toplantılar da aynı gün sayısı kadar kaysın</label>
+      <div class="tbl-wrap"><table class="stack mp-table"><caption class="sr">Yaklaşan toplantılar</caption><thead><tr><th scope="col">Toplantı</th><th scope="col">Tarih</th><th scope="col">Saat</th><th scope="col">Yer</th><th scope="col">Not</th></tr></thead>
+        <tbody id="mp-up">${up.map(row).join("") || '<tr><td colspan="5" class="muted">Yaklaşan toplantı yok.</td></tr>'}</tbody></table></div>
+      <div class="mp-actions"><button type="button" class="btn ghost" id="mp-add">+ Toplantı ekle</button><span class="spacer"></span><span class="muted" id="mp-count" role="status" aria-live="polite"></span><button type="button" class="btn" id="mp-save" disabled>Değişiklikleri kaydet</button></div>
+      <p class="err" id="mp-warn" role="alert" hidden></p>
+    </div>
+    ${past.length ? `<details class="card mp-pastbox"><summary>Geçmiş toplantılar (${past.length})</summary><div class="tbl-wrap"><table class="stack mp-table"><thead><tr><th scope="col">Toplantı</th><th scope="col">Tarih</th><th scope="col">Saat</th><th scope="col">Yer</th><th scope="col">Not</th></tr></thead><tbody>${past.map(row).join("")}</tbody></table></div></details>` : ""}`;
+  const byId = new Map(rows.map(r => [r.id, r]));
+  const saveBtn = document.getElementById("mp-save"), cnt = document.getElementById("mp-count"), warn = document.getElementById("mp-warn");
+  const read = tr => ({ date: tr.querySelector("[name=date]").value, time: tr.querySelector("[name=time]").value, place: tr.querySelector("[name=place]").value.trim(), label: tr.querySelector("[name=label]").value.trim() });
+  const dirty = () => [...v.querySelectorAll("tr[data-id]")].filter(tr => { const r = byId.get(tr.dataset.id), x = read(tr); return x.date !== r.date || x.time !== r._t || x.place !== r._p || x.label !== r._l; });
+  const refreshState = () => {
+    const d = dirty(); d.forEach(tr => tr.classList.add("mp-dirty"));
+    v.querySelectorAll("tr[data-id]").forEach(tr => { if (!d.includes(tr)) tr.classList.remove("mp-dirty"); tr.querySelector(".mp-day").textContent = dayOf(read(tr).date); });
+    saveBtn.disabled = !d.length; cnt.textContent = d.length ? `${d.length} toplantıda değişiklik var` : "";
+    // Tarih sırası bozulduysa uyar (toplantı numaraları sırayla gider)
+    const dates = [...v.querySelectorAll("#mp-up tr[data-id]")].map(tr => read(tr).date);
+    const bad = dates.some((x, i) => i && x && dates[i - 1] && x <= dates[i - 1]);
+    warn.hidden = !bad; warn.textContent = bad ? "Dikkat: tarihler sırayla gitmiyor. Toplantı numaraları sırayla verildiği için bir toplantı bir öncekinden önce olamaz." : "";
+  };
+  v.querySelectorAll("tr[data-id] input").forEach(inp => inp.addEventListener("input", refreshState));
+  // Kaydırma: bir tarih değişince sonraki yaklaşan toplantılar aynı gün sayısı kadar kayar
+  v.querySelectorAll("#mp-up [name=date]").forEach(inp => inp.addEventListener("change", () => {
+    if (!document.getElementById("mp-shift").checked || !inp.value) return refreshState();
+    const tr = inp.closest("tr"), prev = inp.dataset.prev || byId.get(tr.dataset.id).date;
+    const delta = Math.round((new Date(inp.value) - new Date(prev)) / 864e5);
+    inp.dataset.prev = inp.value;
+    if (delta) { let after = false; v.querySelectorAll("#mp-up tr[data-id]").forEach(o => { if (o === tr) { after = true; return; } if (!after) return; const di = o.querySelector("[name=date]"); if (!di.value) return; const n = new Date(di.value + "T12:00"); n.setDate(n.getDate() + delta); di.value = n.toISOString().slice(0, 10); di.dataset.prev = di.value; }); }
+    refreshState();
+  }));
+  saveBtn.onclick = async () => {
+    const d = dirty(); if (!d.length) return;
+    if (d.some(tr => !read(tr).date)) return fail("Tarihi boş bırakılan toplantı var.");
+    saveBtn.disabled = true; saveBtn.textContent = "Kaydediliyor…";
+    try {
+      for (const tr of d) { const x = read(tr); await store.updateMeeting(tr.dataset.id, { date: x.date, start_time: x.time || "19:30", place: x.place || null, label: x.label || null }); }
+      toast(`${d.length} toplantı güncellendi. Site yeni tarihleri hemen gösterir.`); viewMeetingPlan(v);
+    } catch (e) { fail(e); saveBtn.disabled = false; saveBtn.textContent = "Değişiklikleri kaydet"; }
+  };
+  document.getElementById("mp-add").onclick = async () => {
+    if (dirty().length && !confirm("Kaydedilmemiş değişiklikler var. Önce kaydetmeden yeni toplantı eklensin mi? (Değişiklikler kaybolur)")) return;
+    const last = rows.at(-1), base = last ? new Date(last.date + "T12:00") : new Date();
+    base.setDate(base.getDate() + 14);
+    try { const m = await store.addMeeting({ date: base.toISOString().slice(0, 10), start_time: last ? last._t : "19:30", place: last?._p || null }); toast(`${m.term_no}. toplantı eklendi; tarihini düzenleyebilirsin.`); viewMeetingPlan(v); }
+    catch (e) { fail(e); }
+  };
+  refreshState();
+}
+
 async function viewAttendance(v) {
   const ro = !can(me, "yoklama", "edit");
   const [term, meetings, att, all, guests, gattRaw] = await Promise.all([store.getTerm(), store.listMeetings(), store.listAttendance(), store.listMembers(), store.listGuests(), store.listGuestAttendance()]);
@@ -2182,7 +2256,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202611291746");
+  const { mountComposer } = await import("./composer.js?v=202611301511");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2191,7 +2265,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202611291746");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202611301511");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });
@@ -2211,7 +2285,7 @@ async function calendarItems() {
     store.listMeetings(), store.listCalendarProjects(), store.listDues(), store.listCharges(), planSub ? [] : store.listClubEvents(), planSub ? [] : store.listRsvps()
   ]);
   const items = [];
-  meetings.forEach(m => items.push({ date: m.date, type: "toplanti", time: "19.30", title: `${m.term_no}. toplantı${m.label ? ` (${m.label})` : ""}`, sub: `Kulübümüzün ${m.club_no}. toplantısı · Hybrid Hub${m.note ? " · " + m.note : ""}`, ref: m }));
+  meetings.forEach(m => items.push({ date: m.date, type: "toplanti", time: mTime(m).replace(":", "."), title: `${m.term_no}. toplantı${m.label ? ` (${m.label})` : ""}`, sub: `Kulübümüzün ${m.club_no}. toplantısı · ${mPlace(m)}${m.note ? " · " + m.note : ""}`, ref: m }));
   projects.filter(p => p.date && p.status !== "iptal").forEach(p => items.push({ date: p.date, type: CAL_TYPES[p.kind] ? p.kind : "diger", time: p.time || "", title: p.title, sub: [p.location, p.owner].filter(Boolean).join(" · "), desc: p.description, ref: p, done: p.status === "tamamlandi" }));
   dues.filter(d => d.due_date).forEach(d => {
     const mine = charges.find(c => c.due_id === d.id && c.member_id === me.id);
@@ -2408,7 +2482,7 @@ const CLUB_MAIL = "anitteperotaract1996@gmail.com";
 const SIGN = "\n\nAnkara Anıttepe Rotaract Kulübü";
 function announceTemplate(it) {
   const when = `${longDate(it.date)}${it.time ? " " + it.time : ""}`;
-  if (it.type === "toplanti") return { kind: "toplanti", subject: `${when}: ${it.ref.term_no}. toplantımız`, body: `Merhaba,\n\nDönemimizin ${it.ref.term_no}., kulübümüzün ${it.ref.club_no}. toplantısı ${when}'da Hybrid Hub'da.${it.ref.note ? "\n\nGündem: " + it.ref.note : ""}\n\nGelemeyeceksen lütfen sekreterimize haber ver.` + SIGN };
+  if (it.type === "toplanti") return { kind: "toplanti", subject: `${when}: ${it.ref.term_no}. toplantımız`, body: `Merhaba,\n\nDönemimizin ${it.ref.term_no}., kulübümüzün ${it.ref.club_no}. toplantısı ${when}, saat ${mTime(it.ref)}'da ${mPlace(it.ref)}'da.${it.ref.note ? "\n\nGündem: " + it.ref.note : ""}\n\nGelemeyeceksen lütfen sekreterimize haber ver.` + SIGN };
   if (it.type === "kulup") return { kind: "etkinlik", subject: `${it.title} · ${when}`, body: `Merhaba,\n\n${it.title} etkinliği ${when}${it.sub ? ", " + it.sub : ""}.${it.desc ? "\n\n" + it.desc : ""}\n\nKatılıp katılamayacağını üye panelindeki "Diğer kulüplerin etkinlikleri" sayfasından işaretleyebilirsin: https://anitteperotaract.org/uye/#kulupler` + SIGN };
   const label = CAL_TYPES[it.type] || "Etkinlik";
   return { kind: it.type === "hizmet" ? "proje" : "etkinlik", subject: `${label}: ${it.title} · ${when}`, body: `Merhaba,\n\n${it.title} ${when}${it.ref?.location ? ", " + it.ref.location : ""}.${it.desc ? "\n\n" + it.desc : ""}\n\nSeni de aramızda görmek isteriz.` + SIGN };
@@ -2602,13 +2676,13 @@ async function viewWaMeeting(v) {
     const dotDate = `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()} ${DAYS_TR[d.getDay()]}`;
     return [
       "Kıymetli Anıttepe Rotaract Kulübü Üye ve Misafirleri,", "",
-      `Kulübümüzün *${m.club_no}.* ve dönemin *${m.term_no}. toplantısı,* *${fullDate(d)}* günü, saat *19:30’da HybridHub’da* gerçekleştirilecektir.`, "",
+      `Kulübümüzün *${m.club_no}.* ve dönemin *${m.term_no}. toplantısı,* *${fullDate(d)}* günü, saat *${mTime(m)}’da ${mPlace(m)}’da* gerçekleştirilecektir.`, "",
       `Katılım durumunuzu ve katılamamanız halinde sebebini, *${fullDate(prev)}* akşamına kadar bildirmeniz gerekmektedir.`, "",
       "Toplantımızda smart casual dress code olduğunu hatırlatmak isteriz.", "",
       `🗓️ : *${dotDate}*`,
-      "⏰ : *19:30*",
+      `⏰ : *${mTime(m)}*`,
       "💃🏻 : *Smart Casual*",
-      "📍 : *HybridHub*",
+      `📍 : *${mPlace(m)}*`,
       "https://maps.app.goo.gl/SuKHmR4eTei8gXPK7", "",
       "En derin Rotaract Sevgi ve Saygılarımızla,", "",
       WA_SIGN,

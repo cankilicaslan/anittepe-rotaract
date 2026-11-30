@@ -2903,3 +2903,23 @@ on conflict (id) do update set cat = excluded.cat, level = excluded.level, q = e
   q_en = null, options_en = null, link = excluded.link, active = true;
 delete from public.quiz_questions where id > 422;
 -- <<< QUIZ v59
+
+-- ============================================================
+-- v61: Toplantı takvimi (Sekreter, Başkan, site sahibi panelden düzenler)
+-- Saat ve yer toplantı başına tutulur; site "sıradaki toplantı"yı buradan okur.
+-- ============================================================
+alter table public.meetings add column if not exists start_time time not null default '19:30';
+alter table public.meetings add column if not exists place text;
+
+-- Herkese açık: başlamamış en yakın toplantılar (anasayfa kartı ve misafir başvuru formu)
+create or replace function public.public_upcoming_meetings(p_limit int default 3)
+returns table(date date, start_time text, place text, club_no int, term_no int, label text)
+language sql stable security definer set search_path = public as $$
+  select m.date, to_char(m.start_time, 'HH24:MI'), coalesce(nullif(btrim(m.place), ''), 'HybridHub'), m.club_no, m.term_no, m.label
+  from public.meetings m
+  where (m.date + m.start_time) > (now() at time zone 'Europe/Istanbul')
+  order by m.date, m.start_time
+  limit least(greatest(coalesce(p_limit, 3), 1), 10)
+$$;
+revoke execute on function public.public_upcoming_meetings(int) from public;
+grant execute on function public.public_upcoming_meetings(int) to anon, authenticated;

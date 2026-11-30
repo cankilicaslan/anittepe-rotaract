@@ -61,8 +61,9 @@ ${rows.length ? `<table style="border-collapse:collapse;margin:0 0 14px">${rows.
 }
 
 // ---------- Başvurana giden onay e-postaları ----------
-// confirm: { name, lang: "tr"|"en", meeting?: "20 Kasım Perşembe", meeting_no?, topic?, message? }
-type Confirm = { name: string; lang: "tr" | "en"; meeting: string; meetingNo: string; topic: string; message: string };
+// confirm: { name, lang: "tr"|"en", meeting?: "20 Kasım Perşembe", meeting_no?, time?: "19.30", place?: "HybridHub", topic?, message? }
+// Saat ve yer panelin Toplantı takviminden gelir; gönderilmezse kulübün olağan düzeni (19.30, Hybrid Hub) kullanılır.
+type Confirm = { name: string; lang: "tr" | "en"; meeting: string; meetingNo: string; time: string; place: string; topic: string; message: string };
 const IG = "https://www.instagram.com/anitteperotaract/";
 const MAP = "https://www.google.com/maps/search/?api=1&query=Hybrid+Hub+Ankara";
 
@@ -93,19 +94,21 @@ function confirmMail(kind: string, c: Confirm): { subject: string; html: string;
   const first = esc(c.name.split(/\s+/)[0] || c.name);
   const en = c.lang === "en";
   if (kind === "misafir") {
-    const when = esc(c.meeting) + (en ? ", 7:30 pm" : ", 19.30");
+    const hhmm = c.time || (en ? "19:30" : "19.30"), place = c.place && !/^hybrid ?hub$/i.test(c.place) ? c.place : "Hybrid Hub";
+    const map = place === "Hybrid Hub" ? MAP : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(place + " Ankara");
+    const when = esc(c.meeting) + ", " + esc(hhmm);
     const subject = en ? `Your application is in – see you on ${c.meeting}` : `Başvurun alındı – ${c.meeting} toplantısında görüşmek üzere`;
     const html = shell(en ? `Thanks, ${first}! We'll see you at the meeting.` : `Teşekkürler ${first}, toplantıda görüşmek üzere!`, (en
       ? p("We received your guest application to Ankara Anıttepe Rotaract Kulübü. Here are the details of the meeting you picked:")
       : p("Ankara Anıttepe Rotaract Kulübü misafir üye başvurun bize ulaştı. Seçtiğin toplantının bilgileri:")) +
-      box([[en ? "Date" : "Tarih", when], [en ? "Place" : "Yer", "Hybrid Hub, Ankara"], ...(c.meetingNo ? [[en ? "Meeting" : "Toplantı", en ? `No. ${esc(c.meetingNo)}` : `${esc(c.meetingNo)}. toplantı`] as [string, string]] : [])]) +
-      btn(MAP, en ? "Open in Maps" : "Haritada aç") +
+      box([[en ? "Date" : "Tarih", when], [en ? "Place" : "Yer", esc(place) + ", Ankara"], ...(c.meetingNo ? [[en ? "Meeting" : "Toplantı", en ? `No. ${esc(c.meetingNo)}` : `${esc(c.meetingNo)}. toplantı`] as [string, string]] : [])]) +
+      btn(map, en ? "Open in Maps" : "Haritada aç") +
       (en
         ? p("If you can't make it or want to pick another date, just reply to this email.")
         : p("Gelemeyeceksen ya da başka bir tarih seçmek istersen bu e-postayı yanıtlaman yeterli.")), c.lang);
     const text = en
-      ? `Thanks, ${c.name}! Your guest application is in.\nDate: ${c.meeting}, 7:30 pm\nPlace: Hybrid Hub, Ankara (${MAP})\nCan't make it? Just reply to this email.\n\nAnkara Anıttepe Rotaract Kulübü`
-      : `Teşekkürler ${c.name}, misafir üye başvurun alındı.\nTarih: ${c.meeting}, 19.30\nYer: Hybrid Hub, Ankara (${MAP})\nGelemeyeceksen bu e-postayı yanıtlaman yeterli.\n\nAnkara Anıttepe Rotaract Kulübü`;
+      ? `Thanks, ${c.name}! Your guest application is in.\nDate: ${c.meeting}, ${hhmm}\nPlace: ${place}, Ankara (${map})\nCan't make it? Just reply to this email.\n\nAnkara Anıttepe Rotaract Kulübü`
+      : `Teşekkürler ${c.name}, misafir üye başvurun alındı.\nTarih: ${c.meeting}, ${hhmm}\nYer: ${place}, Ankara (${map})\nGelemeyeceksen bu e-postayı yanıtlaman yeterli.\n\nAnkara Anıttepe Rotaract Kulübü`;
     return { subject, html, text };
   }
   if (kind === "panel") {
@@ -201,6 +204,7 @@ Deno.serve(async (req: Request) => {
           const m = confirmMail(kind, {
             name, lang: c.lang === "en" ? "en" : "tr",
             meeting: String(c.meeting ?? "").slice(0, 60), meetingNo: String(c.meeting_no ?? "").slice(0, 6),
+            time: String(c.time ?? "").replace(/[^0-9.:]/g, "").slice(0, 5), place: String(c.place ?? "").slice(0, 80),
             topic: String(c.topic ?? "").slice(0, 60), message: String(c.message ?? "").slice(0, 2000),
           });
           await t.sendMail({ from: `"Ankara Anıttepe Rotaract Kulübü" <${user}>`, to: replyTo, replyTo: CLUB, ...m });

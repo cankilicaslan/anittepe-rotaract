@@ -39,21 +39,23 @@ function addDays(iso: string, n: number): string {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // WhatsApp duyurusuyla aynı metin (*kalın* işaretleri e-postada kalın yazıya çevrilir)
-function buildText(m: { date: string; term_no: number; club_no: number }): string {
+// Saat ve yer panelin Toplantı takviminden gelir (boşsa 19:30, HybridHub)
+function buildText(m: { date: string; term_no: number; club_no: number; start_time?: string | null; place?: string | null }): string {
+  const time = String(m.start_time || "19:30").slice(0, 5), place = (m.place || "").trim() || "HybridHub";
   const d = new Date(m.date + "T12:00:00Z"), prev = new Date(d); prev.setUTCDate(d.getUTCDate() - 1);
   const full = (x: Date) => `${x.getUTCDate()} ${MONTHS[x.getUTCMonth()]} ${x.getUTCFullYear()} ${DAYS[x.getUTCDay()]}`;
   const p2 = (n: number) => String(n).padStart(2, "0");
   const dot = `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${DAYS[d.getUTCDay()]}`;
   return [
     "Kıymetli Anıttepe Rotaract Kulübü Üye ve Misafirleri,", "",
-    `Kulübümüzün *${m.club_no}.* ve dönemin *${m.term_no}. toplantısı,* *${full(d)}* günü, saat *19:30’da HybridHub’da* gerçekleştirilecektir.`, "",
+    `Kulübümüzün *${m.club_no}.* ve dönemin *${m.term_no}. toplantısı,* *${full(d)}* günü, saat *${time}’da ${place}’da* gerçekleştirilecektir.`, "",
     `Katılım durumunuzu ve katılamamanız halinde sebebini, *${full(prev)}* akşamına kadar bildirmeniz gerekmektedir.`, "",
     "Toplantımızda smart casual dress code olduğunu hatırlatmak isteriz.", "",
     `🗓️ : *${dot}*`,
-    "⏰ : *19:30*",
+    `⏰ : *${time}*`,
     "💃🏻 : *Smart Casual*",
-    "📍 : *HybridHub*",
-    MAP_URL, "",
+    `📍 : *${place}*`,
+    place === "HybridHub" ? MAP_URL : "", "",
     "En derin Rotaract Sevgi ve Saygılarımızla,", "",
     SIGN,
   ].join("\n");
@@ -78,7 +80,7 @@ Deno.serve(async (req: Request) => {
     const today = istanbulToday();
     const target = dry && typeof input.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.date) ? input.date : addDays(today, DAYS_BEFORE);
 
-    const { data: meetings, error: mErr } = await admin.from("meetings").select("id, date, term_no, club_no").eq("date", target);
+    const { data: meetings, error: mErr } = await admin.from("meetings").select("id, date, term_no, club_no, start_time, place").eq("date", target);
     if (mErr) throw mErr;
     if (!meetings?.length) return json({ ok: true, sent: 0, reason: `${target} tarihinde toplantı yok.` });
 

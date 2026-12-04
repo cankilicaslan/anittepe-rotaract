@@ -1102,3 +1102,9 @@ tr.pf-com:focus-visible{outline:2px solid var(--cran,#D41367);outline-offset:-2p
 .mp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .mp-actions .spacer{flex:1}
 .mp-pastbox summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+
+.mp-nos{display:flex;align-items:flex-end;gap:6px}
+.mp-nos label{display:grid;gap:2px;font-size:.72rem;font-weight:700;color:#6E5F69}
+.mp-nos input{width:72px}
+.mp-nos label:last-child input{width:56px}
+.mp-nos span{padding-bottom:10px;font-weight:700;color:#6E5F69}

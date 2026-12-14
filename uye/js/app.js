@@ -1,6 +1,6 @@
-import * as BP from "./board-plan.js?v=202612041223";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612041223";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612041223";
+import * as BP from "./board-plan.js?v=202612141214";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612141214";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612141214";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -232,6 +232,7 @@ function authView(tab = "giris", error = "") {
             ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ""}
             <label class="f">E-posta<input type="email" name="email" autocomplete="email" required></label>
             <label class="f">Şifre<input type="password" name="password" autocomplete="current-password" required></label>
+            <label class="check" style="margin:2px 0 12px"><input type="checkbox" name="remember" value="1"${store.rememberDefault?.() ? " checked" : ""}> Beni hatırla <small class="muted">(ortak bilgisayarda işaretleme)</small></label>
             <button class="btn" type="submit">Giriş yap</button>
             <button class="btn ghost" type="button" id="forgot">Şifremi unuttum / ilk kez giriş yapıyorum</button>
           </form>` : `
@@ -260,7 +261,7 @@ function authView(tab = "giris", error = "") {
   if (fg) fg.onclick = () => forgotView(lf.email.value);
   if (lf) lf.onsubmit = async e => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(lf));
-    try { me = await store.signIn(d.email, d.password); if (!/^#(yukle|arsiv)[/]/.test(location.hash)) location.hash = "#profil"; render(); } catch (er) { authView("giris", er.message); }
+    try { me = await store.signIn(d.email, d.password, d.remember === "1"); if (!/^#(yukle|arsiv)[/]/.test(location.hash)) location.hash = "#profil"; render(); } catch (er) { authView("giris", er.message); }
   };
   const sf = document.getElementById("f-signup");
   if (sf) sf.onsubmit = async e => {
@@ -2285,7 +2286,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202612041223");
+  const { mountComposer } = await import("./composer.js?v=202612141214");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2294,7 +2295,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202612041223");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202612141214");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

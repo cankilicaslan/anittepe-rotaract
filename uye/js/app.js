@@ -1,6 +1,6 @@
-import * as BP from "./board-plan.js?v=202612141214";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612141214";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612141214";
+import * as BP from "./board-plan.js?v=202612141225";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612141225";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612141225";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -207,6 +207,14 @@ async function birthdayNotice() {
 }
 
 /* ---------------------------- Giriş / kayıt ---------------------------- */
+const REM_KEY = "ar-remember-email";
+function remEmail() { try { return localStorage.getItem(REM_KEY) || ""; } catch { return ""; } }
+function rememberLogin(on, email, password) {
+  try { localStorage.removeItem("ar-remember"); if (on) localStorage.setItem(REM_KEY, String(email || "").trim()); else localStorage.removeItem(REM_KEY); } catch {}
+  if (on && "PasswordCredential" in window && navigator.credentials?.store) {
+    try { navigator.credentials.store(new PasswordCredential({ id: String(email || "").trim(), password, name: String(email || "").trim() })).catch(() => {}); } catch {}
+  }
+}
 function authView(tab = "giris", error = "") {
   const demo = store.mode === "demo";
   app.innerHTML = `
@@ -232,7 +240,7 @@ function authView(tab = "giris", error = "") {
             ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ""}
             <label class="f">E-posta<input type="email" name="email" autocomplete="email" required></label>
             <label class="f">Şifre<input type="password" name="password" autocomplete="current-password" required></label>
-            <label class="check" style="margin:2px 0 12px"><input type="checkbox" name="remember" value="1"${store.rememberDefault?.() ? " checked" : ""}> Beni hatırla <small class="muted">(ortak bilgisayarda işaretleme)</small></label>
+            <label class="check" style="margin:2px 0 12px"><input type="checkbox" name="remember" value="1"${remEmail() ? " checked" : ""}> Beni hatırla <small class="muted">(e-posta ve şifre bu cihazda dolu gelir; ortak bilgisayarda işaretleme)</small></label>
             <button class="btn" type="submit">Giriş yap</button>
             <button class="btn ghost" type="button" id="forgot">Şifremi unuttum / ilk kez giriş yapıyorum</button>
           </form>` : `
@@ -259,9 +267,21 @@ function authView(tab = "giris", error = "") {
   const lf = document.getElementById("f-login");
   const fg = document.getElementById("forgot");
   if (fg) fg.onclick = () => forgotView(lf.email.value);
+  if (lf) {
+    const re = remEmail();
+    if (re && !lf.email.value) lf.email.value = re;
+    // Şifreyi tarayıcının kendi şifre kasası doldurur (sitede düz metin şifre saklanmaz).
+    if (re && "PasswordCredential" in window && navigator.credentials?.get) {
+      navigator.credentials.get({ password: true, mediation: "optional" }).then(c => {
+        if (c && c.type === "password" && document.body.contains(lf) && !lf.password.value) {
+          if (!lf.email.value || lf.email.value === c.id) { lf.email.value = c.id; lf.password.value = c.password; }
+        }
+      }).catch(() => {});
+    }
+  }
   if (lf) lf.onsubmit = async e => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(lf));
-    try { me = await store.signIn(d.email, d.password, d.remember === "1"); if (!/^#(yukle|arsiv)[/]/.test(location.hash)) location.hash = "#profil"; render(); } catch (er) { authView("giris", er.message); }
+    try { me = await store.signIn(d.email, d.password); rememberLogin(d.remember === "1", d.email, d.password); if (!/^#(yukle|arsiv)[/]/.test(location.hash)) location.hash = "#profil"; render(); } catch (er) { authView("giris", er.message); }
   };
   const sf = document.getElementById("f-signup");
   if (sf) sf.onsubmit = async e => {
@@ -2286,7 +2306,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202612141214");
+  const { mountComposer } = await import("./composer.js?v=202612141225");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2295,7 +2315,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202612141214");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202612141225");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

@@ -1,8 +1,8 @@
 // Veri katmanı. Aynı arayüzün iki uygulaması var:
 //  - demo: localStorage (yalnızca bu tarayıcı, güvenlik yok, denemek için)
 //  - supabase: gerçek kimlik doğrulama + Postgres RLS (asıl yetki sınırı orada)
-import { CONFIG } from "./config.js?v=202612141214";
-import { can, hasRole, hasAnyRole } from "./roles.js?v=202612141214";
+import { CONFIG } from "./config.js?v=202612141225";
+import { can, hasRole, hasAnyRole } from "./roles.js?v=202612141225";
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
 // Yerel tarih (toISOString UTC verir; Türkiye UTC+3 olduğu için gece 03.00'ten önce bir önceki günü döndürürdü).
@@ -584,18 +584,10 @@ function demoStore() {
 /* ---------------------------- SUPABASE ---------------------------- */
 async function supabaseStore() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm");
-  // "Beni hatırla" işaretliyse oturum localStorage'da kalır (tarayıcı kapansa da açık);
-  // değilse yalnızca bu sekmede tutulur (sessionStorage): sekme kapatılınca oturum da kapanır.
-  const REM = "ar-remember";
-  const ls = (() => { try { localStorage.setItem("ar-t", "1"); localStorage.removeItem("ar-t"); return localStorage; } catch { return null; } })();
-  const ss = (() => { try { sessionStorage.setItem("ar-t", "1"); sessionStorage.removeItem("ar-t"); return sessionStorage; } catch { return null; } })();
-  const remembered = () => !!ls && ls.getItem(REM) === "1";
-  if (ls && !remembered()) { try { Object.keys(ls).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => ls.removeItem(k)); } catch {} }
-  const authStorage = (ls || ss) ? {
-    getItem: k => (remembered() ? (ls.getItem(k) ?? ss?.getItem(k)) : (ss?.getItem(k) ?? null)),
-    setItem: (k, v) => { const t = remembered() ? ls : (ss || ls); t.setItem(k, v); (t === ls ? ss : ls)?.removeItem(k); },
-    removeItem: k => { ls?.removeItem(k); ss?.removeItem(k); }
-  } : undefined;
+  // Oturum yalnızca bu sekmede tutulur (sessionStorage): sekme kapatılınca üyelik oturumu da kapanır.
+  // Eskiden localStorage'da kalmış oturum anahtarları temizlenir.
+  try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch {}
+  let authStorage; try { sessionStorage.setItem("ar-t", "1"); sessionStorage.removeItem("ar-t"); authStorage = sessionStorage; } catch { authStorage = undefined; }
   const sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   const ok = ({ data, error }) => { if (error) throw new Error(trError(error.message)); return data; };
   let cachedTerm = null, viewTerm = null;
@@ -621,8 +613,7 @@ async function supabaseStore() {
       ok(await sb.auth.signUp({ email, password, options: { data: { full_name, phone, birth_date }, emailRedirectTo: location.href.split("#")[0] } }));
       return this.me();
     },
-    async signIn(email, password, remember) { if (ls) { if (remember) ls.setItem(REM, "1"); else ls.removeItem(REM); } ok(await sb.auth.signInWithPassword({ email, password })); return this.me(); },
-    rememberDefault() { return remembered(); },
+    async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); return this.me(); },
     async signOut() { await sb.auth.signOut(); },
     async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail((email || "").trim(), { redirectTo: location.origin + location.pathname })); },
     async updatePassword(password) { if ((password || "").length < 8) throw new Error("Şifre en az 8 karakter olmalı."); ok(await sb.auth.updateUser({ password })); },

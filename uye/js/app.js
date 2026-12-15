@@ -1,7 +1,7 @@
-import * as BP from "./board-plan.js?v=202612151323";
-import { termPlanViews, metaForDate, dateState } from "./term-plan.js?v=202612151323";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612151323";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612151323";
+import * as BP from "./board-plan.js?v=202612151415";
+import { termPlanViews, metaForDate, dateState } from "./term-plan.js?v=202612151415";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612151415";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612151415";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -491,6 +491,8 @@ function labelTables(root) {
 const header = (title, sub = "", actions = "") => `<div class="page-h"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div><div class="spacer"></div>${actions}</div>`;
 const roBanner = panel => can(me, panel, "edit") ? "" : `<div class="banner info">Bu bölümü yalnızca görüntüleyebilirsin; değişiklikleri görevli üye yapar.</div>`;
 const refresh = () => shell();
+// Resmî üye: aktif ve onur üyesi değil. Onur üyesi panele girer ama üye sayısına, yoklamaya ve aidata girmez.
+const isOfficial = m => m.status === "active" && !m.honorary;
 const termPlan = termPlanViews({ get store() { return store; }, esc, header, toast, fail, MONTHS });
 
 /* ------------------------- Yönetim kurulu planlama ------------------------- */
@@ -762,7 +764,7 @@ async function viewProfile(v) {
     <div class="photo-btn">${avatar(me, "lg")}<label>Değiştir<input type="file" accept="image/*" id="photo" class="sr"></label></div>
     <div><h2>${esc(me.full_name)}</h2><p style="margin:2px 0 8px;font-weight:600">${esc(me.title || "Üye")}</p><div class="row">${roles}</div></div>
   </div></div>
-  <div class="stats" style="margin-top:16px">
+  ${me.honorary ? "" : `<div class="stats" style="margin-top:16px">
     <div class="stat ${debt.total ? "hl" : ""}"><span>Aidat borcu</span><b>${TL(debt.total)}</b></div>
     <div class="stat"><span>Devam oranı</span><b>${pct(st.oran)}</b></div>
     <div class="stat"><span>Katıldığı toplantı</span><b>${st.geldi} / ${st.held}</b></div>
@@ -778,7 +780,7 @@ async function viewProfile(v) {
       <p class="muted" style="font-size:.86rem;margin:10px 0 0">Mazeretli toplantılar hariç devam oranın ${pct(st.oranMazeretHaric)}. ${st.isaretsiz ? `${st.isaretsiz} toplantı henüz işlenmedi.` : ""}</p>
     </div>
   </div>
-  ${myMeetingsTable(me, meetings, att.filter(x => x.member_id === me.id), memberStartNo(me, meetings), "Henüz üye değil")}
+  ${myMeetingsTable(me, meetings, att.filter(x => x.member_id === me.id), memberStartNo(me, meetings), "Henüz üye değil")}`}
   <form class="card" id="f-me" style="margin-top:16px"><h2>Bilgilerim</h2>
     <div class="grid g2">
       <label class="f">Ad soyad<input type="text" name="full_name" value="${esc(me.full_name)}" required></label>
@@ -921,11 +923,11 @@ async function viewMembers(v) {
     const gdb = m.past_president ? '<span class="m-gray"><abbr title="Geçmiş dönem başkanı">GDB</abbr></span>' : "";
     const sub = rs.length
       ? `<span class="m-roles">${rs.map(r => `<span class="m-role ${BOARD.includes(r) ? "yk" : "gyk"}">${esc(ROLE_CHIP(r))}</span>`).join("")}${gdb}</span>`
-      : `<span class="m-gray">${m.past_president ? "Geçmiş Dönem Başkanı" : "Üye"}</span>`; // tek kaynak: panel rolleri (unvan alanı kullanılmaz)
+      : `<span class="m-gray">${m.honorary ? "Onur Üyesi" + (m.past_president ? " · Geçmiş Dönem Başkanı" : "") : m.past_president ? "Geçmiş Dönem Başkanı" : "Üye"}</span>`; // tek kaynak: panel rolleri (unvan alanı kullanılmaz)
     const passive = m.status === "passive" ? '<div class="m-tags"><span class="tag">Pasif</span></div>' : "";
     return `<div class="person${acc ? " has-acct" : ""}">${acc ? acctDot(m) : ""}${avatar(m)}<div class="m-name"><b>${esc(m.full_name)}</b>${sub}</div></div>${passive}`;
   };
-  const roleText = m => (m.hide_roles ? [] : m.roles || []).map(r => ROLE_LABELS[r] || "").join(" ") + (m.past_president ? " gdb geçmiş dönem başkanı" : "");
+  const roleText = m => (m.hide_roles ? [] : m.roles || []).map(r => ROLE_LABELS[r] || "").join(" ") + (m.past_president ? " gdb geçmiş dönem başkanı" : "") + (m.honorary ? " onur üyesi" : "");
   const thisMonth = new Date().getMonth() + 1;
   const bday = m => { if (!m.birth_date) return ""; const [, mo, da] = m.birth_date.split("-").map(Number); return `${da} ${MONTHS[mo - 1]}${mo === thisMonth ? ' <span class="tag gold">Bu ay</span>' : ""}`; };
   const none = '<span class="muted" aria-label="Eklenmedi">—</span>';
@@ -933,10 +935,10 @@ async function viewMembers(v) {
 
   const F = { q: "", f: "aktif" };
   const FILTERS = [
-    ["aktif", "Aktif üyeler", m => m.status === "active"],
+    ["aktif", "Aktif üyeler", isOfficial],
     ["yk", "Yönetim kurulu", m => m.status === "active" && (m.roles || []).some(r => BOARD.includes(r))],
     ["komite", "Komite başkanları", m => m.status === "active" && (m.roles || []).some(r => ROLE_LABELS[r] && !BOARD.includes(r))],
-    ["dogum", "Bu ay doğanlar", m => m.status === "active" && m.birth_date && +m.birth_date.slice(5, 7) === thisMonth],
+    ["dogum", "Bu ay doğanlar", m => isOfficial(m) && m.birth_date && +m.birth_date.slice(5, 7) === thisMonth],
     ["pasif", "Pasif", m => m.status === "passive"]
   ].filter(([k, , fn]) => k === "aktif" || members.some(fn));
 
@@ -952,8 +954,7 @@ async function viewMembers(v) {
       ${admin ? `<td class="m-edit"><button class="btn ghost sm" data-edit="${m.id}" aria-label="${esc(m.full_name)} bilgilerini düzenle">Düzenle</button></td>` : ""}
     </tr>`;
   };
-  const list = () => {
-    const fn = FILTERS.find(x => x[0] === F.f)?.[2] || FILTERS[0][2];
+  const list = (fn = FILTERS.find(x => x[0] === F.f)?.[2] || FILTERS[0][2]) => {
     const q = F.q, qd = q.replace(/\D/g, "").replace(/^(90|0)/, "");
     // Telefon biçimden bağımsız eşleşir ("0532 123" = "+90532123…")
     return members.filter(fn)
@@ -962,8 +963,8 @@ async function viewMembers(v) {
       .sort((a, b) => a.full_name.localeCompare(b.full_name, "tr"));
   };
 
-  const activeCount = members.filter(m => m.status === "active").length;
-  v.innerHTML = header("Üye-Misafir listesi", `${activeCount} aktif üye · ${guests.length} misafir`, admin ? `<div class="row"><button class="btn" id="addm">Yeni üye ekle</button><label class="btn ghost" style="cursor:pointer">Excel'den bilgileri al<input type="file" id="xls" accept=".xlsx,.xls,.csv" class="sr"></label></div>` : "") +
+  const activeCount = members.filter(isOfficial).length, honorary = members.filter(m => m.status === "active" && m.honorary);
+  v.innerHTML = header("Üye-Misafir listesi", `${activeCount} aktif üye · ${honorary.length ? `${honorary.length} onur üyesi · ` : ""}${guests.length} misafir`, admin ? `<div class="row"><button class="btn" id="addm">Yeni üye ekle</button><label class="btn ghost" style="cursor:pointer">Excel'den bilgileri al<input type="file" id="xls" accept=".xlsx,.xls,.csv" class="sr"></label></div>` : "") +
     (admin ? `<details class="m-help"><summary>Excel'den alma nasıl çalışır?</summary><p class="muted">Yalnızca listedeki mevcut üyelerin telefon, e-posta, doğum tarihi, meslek, Instagram ve kan grubu bilgilerini günceller; yeni kişi eklemez. Dosya bu tarayıcıda okunur, hiçbir yere yüklenmez.</p></details>` : "") +
     (admin && pending.length ? `<div class="card m-pending" style="margin-bottom:16px"><h2>Onay bekleyen hesaplar <span class="tag warn">${pending.length}</span></h2>${pending.map(m => `<div class="pay-row">${person(m)}<span class="muted">${esc(m.email)}${m.phone ? " · " + esc(m.phone) : ""}</span><button class="btn sm" data-approve="${m.id}">Onayla</button><button class="btn danger sm" data-reject="${m.id}">Pasife al</button></div>`).join("")}</div>` : "") +
     `<div class="m-tools">
@@ -974,6 +975,9 @@ async function viewMembers(v) {
     (acc ? `<p class="muted acct-legend"><span class="lg"><span class="acct on"></span>Siteye şifresini oluşturdu</span> <span class="lg"><span class="acct"></span>Henüz oluşturmadı</span> <span class="lg">· ${members.filter(m => acc.get(m.id)?.has_password).length}/${members.length} kişi</span>${canPanelMail() ? (() => { const n = members.filter(m => neverLoggedIn(m, acc) && m.email).length + guests.filter(g => guestNeverLoggedIn(g, acc)).length; return ` <button type="button" class="btn ghost sm" id="pm-all" ${n ? "" : "disabled"}>Giriş yapmamışlara panel maili gönder (${n})</button>`; })() : ""}</p>` : "") +
     `<div class="tbl-wrap"><table class="stack m-table"><caption class="sr">Üye listesi</caption><thead><tr><th scope="col">Üye</th><th scope="col">İletişim</th><th scope="col">Doğum günü</th><th scope="col">Meslek / okul</th><th scope="col">Instagram</th>${bloodTh}<th scope="col">Üyelik</th>${admin ? '<th scope="col"><span class="sr">İşlem</span></th>' : ""}</tr></thead><tbody id="tb"></tbody></table></div>
     <div class="empty m-empty" id="mempty" hidden><p>Aramanla eşleşen üye yok.</p><button type="button" class="btn ghost sm" id="mclear">Aramayı temizle</button></div>
+    ${honorary.length ? `<section class="m-guests" aria-labelledby="h-h"><div class="m-guests-h"><h2 id="h-h">Onur üyeleri</h2><span class="tag">${honorary.length}</span></div>
+      <div class="tbl-wrap"><table class="stack m-table"><caption class="sr">Onur üyeleri listesi</caption><thead><tr><th scope="col">Onur üyesi</th><th scope="col">İletişim</th><th scope="col">Doğum günü</th><th scope="col">Meslek / okul</th><th scope="col">Instagram</th>${bloodTh}<th scope="col">Üyelik</th>${admin ? '<th scope="col"><span class="sr">İşlem</span></th>' : ""}</tr></thead><tbody id="htb"></tbody></table></div>
+      <p class="muted m-empty-g" id="hempty" hidden>Aramanla eşleşen onur üyesi yok.</p></section>` : ""}
     ${guests.length || gEdit ? `<section class="m-guests" aria-labelledby="g-h"><div class="m-guests-h"><h2 id="g-h">Misafirler</h2><span class="tag">${guests.length}</span>${gEdit ? '<button type="button" class="btn sm" id="g-add">+ Misafir ekle</button>' : ""}</div>
       ${guestDetail || gEdit ? "" : '<p class="muted m-gnote">Misafirlerin iletişim bilgilerini Sekreter ve yönetim görür.</p>'}
       <div class="tbl-wrap"><table class="stack m-table"><caption class="sr">Misafir listesi</caption><thead><tr><th scope="col">Misafir</th>${guestDetail ? '<th scope="col">İletişim</th><th scope="col">Doğum günü</th><th scope="col">Meslek / okul</th><th scope="col">Instagram</th>' + bloodTh + '<th scope="col">Misafirlik</th>' : ""}${gEdit && guestDetail ? '<th scope="col"><span class="sr">İşlem</span></th>' : ""}</tr></thead><tbody id="gtb"></tbody></table></div>
@@ -988,6 +992,13 @@ async function viewMembers(v) {
     document.getElementById("mempty").hidden = rows.length > 0 || !F.q && F.f !== "aktif";
     v.querySelector(".tbl-wrap").hidden = rows.length === 0;
     document.getElementById("mcount").textContent = F.q ? `${rows.length} üye sonucu` : `${rows.length} kişi`;
+    const htb = document.getElementById("htb");
+    if (htb) {
+      const hs = list(m => m.status === "active" && m.honorary);
+      htb.innerHTML = hs.map(row).join("");
+      document.getElementById("hempty").hidden = hs.length > 0;
+      htb.closest(".tbl-wrap").hidden = hs.length === 0;
+    }
     const gtb = document.getElementById("gtb");
     if (gtb) {
       const q = F.q, qd = q.replace(/\D/g, "").replace(/^(90|0)/, "");
@@ -1003,7 +1014,7 @@ async function viewMembers(v) {
       document.getElementById("gempty").hidden = gs.length > 0;
       gtb.closest(".tbl-wrap").hidden = gs.length === 0;
     }
-    tb.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => editMember(members.find(m => m.id === b.dataset.edit)));
+    v.querySelectorAll("#tb [data-edit], #htb [data-edit]").forEach(b => b.onclick = () => editMember(members.find(m => m.id === b.dataset.edit)));
     const pmAll = document.getElementById("pm-all");
     if (pmAll && !pmAll.dataset.bound) { pmAll.dataset.bound = "1"; pmAll.onclick = async () => {
       const list = members.filter(m => neverLoggedIn(m, acc) && m.email), glist = guests.filter(g => guestNeverLoggedIn(g, acc));
@@ -1066,6 +1077,7 @@ ${!isNew && accs ? `<div class="pm-row"><button type="button" class="btn ghost s
       ${ROLE_GROUPS.map(([g, keys]) => `<p class="role-grp">${g}</p>` + keys.map(k => { const lock = OWNER_ONLY.includes(k) && !me.is_owner; return `<label class="check${lock ? " locked" : ""}"${lock ? ' title="Yalnızca site sahibi değiştirebilir"' : ""}><input type="checkbox" name="role" value="${k}" ${(m.roles || []).includes(k) ? "checked" : ""}${lock ? " disabled" : ""}> ${ROLE_LABELS[k]}</label>`; }).join("")).join("")}
       <p class="role-grp">Diğer</p>
       <label class="check${me.is_owner ? "" : " locked"}"${me.is_owner ? "" : ' title="Yalnızca site sahibi değiştirebilir"'}><input type="checkbox" name="past_president" ${m.past_president ? "checked" : ""}${me.is_owner ? "" : " disabled"}> Geçmiş dönem başkanı (tüm panelleri görür)</label>
+      <label class="check"><input type="checkbox" name="honorary" ${m.honorary ? "checked" : ""}> Onur üyesi (panele girer; resmî üye sayılmaz, aidat ve yoklama işlenmez)</label>
     </div></fieldset>
     <div class="row"><button class="btn" value="save">Kaydet</button><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button>${!isNew && hasRole(me, "baskan") && m.id !== me.id ? '<div class="spacer"></div><button type="button" class="btn danger" id="m-del">Üyeyi sil</button>' : ""}</div>
   </form>`;
@@ -1095,7 +1107,8 @@ ${!isNew && accs ? `<div class="pm-row"><button type="button" class="btn ghost s
   dlg.querySelector("form").onsubmit = async e => {
     if (e.submitter?.value !== "save") return;
     const fd = new FormData(e.target);
-    const patch = { full_name: fd.get("full_name"), phone: fd.get("phone"), email: fd.get("email"), birth_date: fd.get("birth_date") || null, profession: fd.get("profession"), instagram: fd.get("instagram"), blood_type: fd.get("blood_type"), status: m.status || "active", joined_at: fd.get("joined_at") || null, roles: me.is_owner ? fd.getAll("role") : [...fd.getAll("role").filter(r => !OWNER_ONLY.includes(r)), ...(m.roles || []).filter(r => OWNER_ONLY.includes(r))], past_president: me.is_owner ? fd.has("past_president") : !!m.past_president, hide_roles: false, start_meeting_id: fd.get("start_meeting_id") || null };
+    const patch = { full_name: fd.get("full_name"), phone: fd.get("phone"), email: fd.get("email"), birth_date: fd.get("birth_date") || null, profession: fd.get("profession"), instagram: fd.get("instagram"), blood_type: fd.get("blood_type"), status: m.status || "active", joined_at: fd.get("joined_at") || null, roles: me.is_owner ? fd.getAll("role") : [...fd.getAll("role").filter(r => !OWNER_ONLY.includes(r)), ...(m.roles || []).filter(r => OWNER_ONLY.includes(r))], past_president: me.is_owner ? fd.has("past_president") : !!m.past_president, honorary: fd.has("honorary"), hide_roles: false, start_meeting_id: fd.get("start_meeting_id") || null };
+    if (patch.honorary !== !!m.honorary) patch.title = patch.honorary ? "Onur Üyesi" : "Üye";
     // Komite görevi devri: yeni verilen komite başka bir aktif üyedeyse, görev ve panel erişimi eski kişiden alınıp bu kişiye aktarılır.
     const COMMITTEES = ROLE_GROUPS[1][1];
     const added = (patch.roles || []).filter(r => COMMITTEES.includes(r) && !(m.roles || []).includes(r));
@@ -1117,9 +1130,9 @@ ${!isNew && accs ? `<div class="pm-row"><button type="button" class="btn ghost s
       }
       if (handover.length) toast(`Görev devredildi: ${handover.map(({ r, x }) => `${esc(ROLE_LABELS[r])} (${esc(x.full_name)} → ${esc(patch.full_name)})`).join(", ")}`);
       if (isNew) {
-        const { roles, past_president, status, hide_roles, start_meeting_id, ...base } = patch;
+        const { roles, past_president, honorary, status, hide_roles, start_meeting_id, ...base } = patch;
         const created = await store.addMember(base);
-        if (created?.id && (roles.length || past_president || status !== "active" || hide_roles || start_meeting_id)) await store.updateMember(created.id, { roles, past_president, status, hide_roles, start_meeting_id });
+        if (created?.id && (roles.length || past_president || honorary || status !== "active" || hide_roles || start_meeting_id)) await store.updateMember(created.id, { roles, past_president, honorary, status, hide_roles, start_meeting_id });
         toast(`${esc(patch.full_name)} üye listesine eklendi.`);
       } else { await store.updateMember(m.id, patch); if (m.id === me.id) me = await store.me(); toast("Üye bilgileri kaydedildi."); }
       refresh();
@@ -1387,7 +1400,7 @@ async function viewMeetingPlan(v) {
 async function viewAttendance(v) {
   const ro = !can(me, "yoklama", "edit");
   const [term, meetings, att, all, guests, gattRaw] = await Promise.all([store.getTerm(), store.listMeetings(), store.listAttendance(), store.listMembers(), store.listGuests(), store.listGuestAttendance()]);
-  const members = all.filter(m => m.status === "active").sort((a, b) => a.full_name.localeCompare(b.full_name, "tr"));
+  const members = all.filter(isOfficial).sort((a, b) => a.full_name.localeCompare(b.full_name, "tr"));
   if (!meetings.length) { v.innerHTML = header("Yoklama", `${esc(term.name)} dönemi`) + `<div class="card"><p class="muted" style="margin:0">Bu dönem için henüz toplantı tanımlanmamış.</p></div>`; return; }
   const held = meetings.filter(m => meetingHeld(m, [...att, ...gattRaw]));
   // Varsayılan: bugün toplantı varsa o, yoksa son yapılan toplantı
@@ -1519,7 +1532,7 @@ async function refreshKeep(v, fn, keepDetails = false) {
 async function viewDues(v) {
   const ro = !can(me, "aidat", "edit");
   const [dues, charges, all] = await Promise.all([store.listDues(), store.listCharges(), store.listMembers()]);
-  const members = all.filter(m => m.status !== "pending").sort((a, b) => a.full_name.localeCompare(b.full_name, "tr"));
+  const members = all.filter(m => m.status !== "pending" && (!m.honorary || charges.some(c => c.member_id === m.id))).sort((a, b) => a.full_name.localeCompare(b.full_name, "tr"));
   const mmap = Object.fromEntries(all.map(m => [m.id, m]));
   const total = charges.reduce((s, c) => s + +c.amount, 0);
   const paid = charges.filter(c => c.paid_at).reduce((s, c) => s + +c.amount, 0);
@@ -1541,7 +1554,7 @@ async function viewDues(v) {
       <label class="f">Son ödeme tarihi<input type="date" name="due_date" required></label>
     </div>
     ${planSub ? `<p class="muted" style="margin:12px 0 0;font-size:.88rem">Taslak dönemde taksit kimseye borç yazılmaz; dönem aktif olunca üyelere uygulanır.</p>` : ""}<details style="margin-top:12px"${planSub ? " hidden" : ""}><summary style="cursor:pointer;font-weight:600">Kimlere uygulanacak? <span class="muted" id="who-n">Tüm aktif üyeler</span></summary>
-      <div class="grid g3" style="margin-top:10px">${members.filter(m => m.status === "active").map(m => `<label class="check"><input type="checkbox" name="mem" value="${m.id}" checked> ${esc(m.full_name)}</label>`).join("")}</div>
+      <div class="grid g3" style="margin-top:10px">${members.filter(isOfficial).map(m => `<label class="check"><input type="checkbox" name="mem" value="${m.id}" checked> ${esc(m.full_name)}</label>`).join("")}</div>
     </details>
     <div class="row" style="margin-top:14px"><button class="btn" type="submit">Aidatı ekle</button></div>
   </form>`}
@@ -2311,7 +2324,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202612151323");
+  const { mountComposer } = await import("./composer.js?v=202612151415");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2320,7 +2333,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202612151323");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202612151415");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

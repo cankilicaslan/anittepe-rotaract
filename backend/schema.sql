@@ -2955,3 +2955,56 @@ create policy term_plan_items_planner on public.term_plan_items for all to authe
   using (public.is_planner()) with check (public.is_planner());
 revoke all on public.term_plan_items from anon;
 grant select, insert, update, delete on public.term_plan_items to authenticated;
+
+-- ============================================================
+-- v63: Onur üyesi: panele girer, resmî üye sayılmaz; aidat ve yoklama işlenmez
+-- ============================================================
+alter table public.profiles add column if not exists honorary boolean not null default false;
+create or replace function public.protect_profile_fields()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  -- Sahip hesabın yetki ve kimlik alanlarını kendisinden başkası değiştiremez
+  if auth.uid() is not null and not public.is_owner()
+     and exists (select 1 from public.app_owners where user_id = old.id) then
+    new.title            := old.title;
+    new.roles            := old.roles;
+    new.status           := old.status;
+    new.past_president   := old.past_president;
+    new.honorary         := old.honorary;
+    new.hide_roles       := old.hide_roles;
+    new.email            := old.email;
+    new.id               := old.id;
+    new.created_at       := old.created_at;
+    return new;
+  end if;
+  if public.is_admin() then
+    return new;
+  end if;
+  if auth.uid() is null and current_user not in ('anon', 'authenticated') then
+    return new;  -- SQL Editor (postgres) veya service_role
+  end if;
+  new.title            := old.title;
+  new.roles            := old.roles;
+  new.status           := old.status;
+  new.past_president   := old.past_president;
+  new.honorary         := old.honorary;
+  new.email            := old.email;
+  new.id               := old.id;
+  new.created_at       := old.created_at;
+  new.joined_at        := old.joined_at;
+  new.hide_roles       := old.hide_roles;
+  new.start_meeting_id := old.start_meeting_id;
+  return new;
+end;
+$$;
+-- Onur üyesine aidat yazılmaz (toplu eklemede satırı sessizce atlanır)
+create or replace function public.skip_honorary_charge()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.profiles p where p.id = new.member_id and p.honorary) then return null; end if;
+  return new;
+end $$;
+revoke all on function public.skip_honorary_charge() from public, anon, authenticated;
+drop trigger if exists charges_skip_honorary on public.charges;
+create trigger charges_skip_honorary before insert on public.charges
+  for each row execute function public.skip_honorary_charge();

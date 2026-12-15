@@ -1,7 +1,7 @@
-import * as BP from "./board-plan.js?v=202612151415";
-import { termPlanViews, metaForDate, dateState } from "./term-plan.js?v=202612151415";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612151415";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612151415";
+import * as BP from "./board-plan.js?v=202612151425";
+import { termPlanViews, metaForDate, dateState } from "./term-plan.js?v=202612151425";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612151425";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612151425";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -241,7 +241,7 @@ function authView(tab = "giris", error = "") {
             ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ""}
             <label class="f">E-posta<input type="email" name="email" autocomplete="email" required></label>
             <label class="f">Şifre<input type="password" name="password" autocomplete="current-password" required></label>
-            <label class="check" style="margin:2px 0 12px"><input type="checkbox" name="remember" value="1"${remEmail() ? " checked" : ""}> Beni hatırla <small class="muted">(e-posta ve şifre bu cihazda dolu gelir; ortak bilgisayarda işaretleme)</small></label>
+            <label class="check" style="margin:2px 0 12px"><input type="checkbox" name="remember" value="1"${remEmail() ? " checked" : ""}> Beni hatırla</label>
             <button class="btn" type="submit">Giriş yap</button>
             <button class="btn ghost" type="button" id="forgot">Şifremi unuttum / ilk kez giriş yapıyorum</button>
           </form>` : `
@@ -2324,7 +2324,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202612151415");
+  const { mountComposer } = await import("./composer.js?v=202612151425");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2333,7 +2333,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202612151415");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202612151425");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

@@ -1,6 +1,7 @@
-import * as BP from "./board-plan.js?v=202612141225";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612141225";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612141225";
+import * as BP from "./board-plan.js?v=202612151323";
+import { termPlanViews, metaForDate, dateState } from "./term-plan.js?v=202612151323";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612151323";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612151323";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -393,6 +394,7 @@ const PAGES = [
 const isPlanner = () => hasRole(realPlanMe || me, "asbaskan");
 const PLAN_NAME = "2027-2028 dönemi planlama";
 const PLAN_PAGES = [["yk", "Yönetim kurulu planlama"], ["takvim", "Takvim"], ["kulup-projeleri", "Planlanan projeler"], ["aidat", "Aidat"], ["kasa", "Kulüp kasası"], ["notlar", "Notlar"]];
+PLAN_PAGES.splice(1, 0, ["yapilacaklar", "Yapılacaklar"], ["yillik", "Yıllık plan"], ["fikirler", "Proje fikirleri"], ["parti", "Döneme Merhaba Partisi"]);
 // Plan modunda planlayıcı bu dört ekranı düzenleyebilir (taslak satırlarda veritabanı planlayıcıya izin verir)
 let realPlanMe = null, planSub = null;
 function enterPlanMe() { if (!realPlanMe) { realPlanMe = me; me = { ...me, roles: [...new Set([...(me.roles || []), "sayman", "hizmet"])] }; } }
@@ -467,7 +469,7 @@ function shell() {
   const rs = document.getElementById("reset");
   if (rs) rs.onclick = () => { if (confirm("Örnek veriler ilk haline dönsün mü? Bu tarayıcıdaki demo değişiklikleri silinir.")) { store.resetDemo(); location.hash = ""; location.reload(); } };
   const view = document.getElementById("view");
-  const planFn = { yk: viewBoardPlan, takvim: viewCalendar, "kulup-projeleri": viewPlannedProjects, aidat: viewDues, kasa: viewTreasury, notlar: viewPlanNotes }[planSub];
+  const planFn = { yk: viewBoardPlan, takvim: viewCalendar, "kulup-projeleri": viewPlannedProjects, aidat: viewDues, kasa: viewTreasury, notlar: viewPlanNotes, ...termPlan }[planSub];
   const fn = planSub ? async v => {
     const t = await store.ensurePlanTerm(); store.setViewTerm(t);
     if (planSub === "takvim" && !(cal2Month >= "2027-07" && cal2Month <= "2028-06")) cal2Month = "2027-07";
@@ -489,6 +491,7 @@ function labelTables(root) {
 const header = (title, sub = "", actions = "") => `<div class="page-h"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div><div class="spacer"></div>${actions}</div>`;
 const roBanner = panel => can(me, panel, "edit") ? "" : `<div class="banner info">Bu bölümü yalnızca görüntüleyebilirsin; değişiklikleri görevli üye yapar.</div>`;
 const refresh = () => shell();
+const termPlan = termPlanViews({ get store() { return store; }, esc, header, toast, fail, MONTHS });
 
 /* ------------------------- Yönetim kurulu planlama ------------------------- */
 // Boş çerçeveler (anasayfadaki portreler gibi); tıkla → üye/misafir seç, ya da sağdaki listeden sürükle-bırak.
@@ -1888,6 +1891,7 @@ async function viewPlannedProjects(v) {
       const fd = new FormData(f), s = k => String(fd.get(k) || "").trim();
       const row = { title: s("title"), kind: s("kind"), date: s("date") || null, time: s("time") || null, location: s("location") || null, owner: s("owner") || null, status: s("status"), description: s("description") || null };
       if (!row.title) return;
+      if (p.plan_meta) row.plan_meta = metaForDate(p, row.date);
       try { await store.saveProject(p.id ? { id: p.id, ...row } : row); dlg.close(); toast(p.id ? "Proje güncellendi." : "Proje eklendi."); viewPlannedProjects(v); } catch (er) { fail(er); }
     };
   };
@@ -1981,6 +1985,7 @@ function editProject(p, v, after = viewProjects) {
       if (act === "delete") { if (!confirm("Proje silinsin mi?")) { e.preventDefault(); return; } await store.deleteProject(p.id); toast("Proje silindi."); }
       else if (act === "save") {
         const fd = new FormData(e.target); const d = Object.fromEntries(fd); d.public = fd.has("public");
+        if (p.plan_meta) d.plan_meta = metaForDate(p, d.date);
         await store.saveProject(p.id ? { ...d, id: p.id } : d); toast(p.id ? "Proje güncellendi." : "Proje listeye ve takvime eklendi.");
         if (d.date) calMonth = d.date.slice(0, 7);
       } else return;
@@ -2306,7 +2311,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202612141225");
+  const { mountComposer } = await import("./composer.js?v=202612151323");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2315,7 +2320,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202612141225");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202612151323");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });
@@ -2324,7 +2329,7 @@ async function viewLetter(v) {
 /* ------------------------------- Takvim ------------------------------- */
 const DAYS_TR = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 const CAL_TYPES = {
-  toplanti: "Toplantı", hizmet: "Proje", etkinlik: "Etkinlik", ocakbasi: "Ocakbaşı", diger: "Diğer", aidat: "Aidat ödemesi", kulup: "Diğer kulüpler"
+  toplanti: "Toplantı", hizmet: "Proje", etkinlik: "Etkinlik", ocakbasi: "Ocakbaşı", diger: "Diğer", aidat: "Aidat ödemesi", kulup: "Diğer kulüpler", ozel: "Özel gün"
 };
 let cal2Month = today().slice(0, 7);
 const calOff = new Set();
@@ -2335,8 +2340,9 @@ async function calendarItems() {
     store.listMeetings(), store.listCalendarProjects(), store.listDues(), store.listCharges(), planSub ? [] : store.listClubEvents(), planSub ? [] : store.listRsvps()
   ]);
   const items = [];
+  if (planSub) (await store.listPlanItems("gun")).forEach(g => items.push({ date: g.d1, type: "ozel", time: "", title: g.title, sub: g.d2 ? `${longDate(g.d1)} – ${longDate(g.d2)}` : "", desc: g.note, ref: g }));
   meetings.forEach(m => items.push({ date: m.date, type: "toplanti", time: mTime(m).replace(":", "."), title: `${m.term_no}. toplantı${m.label ? ` (${m.label})` : ""}`, sub: `Kulübümüzün ${m.club_no}. toplantısı · ${mPlace(m)}${m.note ? " · " + m.note : ""}`, ref: m }));
-  projects.filter(p => p.date && p.status !== "iptal").forEach(p => items.push({ date: p.date, type: CAL_TYPES[p.kind] ? p.kind : "diger", time: p.time || "", title: p.title, sub: [p.location, p.owner].filter(Boolean).join(" · "), desc: p.description, ref: p, done: p.status === "tamamlandi" }));
+  projects.filter(p => p.date && p.status !== "iptal").forEach(p => items.push({ date: p.date, type: CAL_TYPES[p.kind] ? p.kind : "diger", time: p.time || "", title: p.title + (["secim", "soru"].includes(dateState(p)) ? " (kesin değil)" : ""), sub: [p.plan_meta?.end > p.date ? `${longDate(p.date)} – ${longDate(p.plan_meta.end)}` : "", p.location, p.owner].filter(Boolean).join(" · "), desc: p.description, ref: p, done: p.status === "tamamlandi" }));
   dues.filter(d => d.due_date).forEach(d => {
     const mine = charges.find(c => c.due_id === d.id && c.member_id === me.id);
     const paidN = charges.filter(c => c.due_id === d.id && c.paid_at).length, allN = charges.filter(c => c.due_id === d.id).length;
@@ -2369,7 +2375,7 @@ async function viewCalendar(v) {
     <button class="btn ghost sm" id="c-next" aria-label="Sonraki ay">›</button>
     <button class="btn ghost sm" id="c-today">Bu ay</button>
     <div class="spacer"></div>
-    <div class="cal-filters" role="group" aria-label="Takvimde göster">${Object.entries(CAL_TYPES).map(([k, l]) => `<button type="button" class="cf t-${k}" data-f="${k}" aria-pressed="${!calOff.has(k)}">${l}</button>`).join("")}</div>
+    <div class="cal-filters" role="group" aria-label="Takvimde göster">${Object.entries(CAL_TYPES).filter(([k]) => planSub ? k !== "kulup" : k !== "ozel").map(([k, l]) => `<button type="button" class="cf t-${k}" data-f="${k}" aria-pressed="${!calOff.has(k)}">${l}</button>`).join("")}</div>
   </div>
   <div id="cal-export" class="cal-export">
     <div class="cal-print-head"><img src="../assets/logo-cranberry.webp" alt=""><div><b>${MONTHS[m - 1]} ${y} takvimi</b><span>Ankara Anıttepe Rotaract Kulübü · Toplantılar iki haftada bir perşembe 19.30, Hybrid Hub</span></div></div>
@@ -2410,7 +2416,7 @@ async function viewCalendar(v) {
 function calDetail(it, v) {
   const dlg = document.getElementById("dlg");
   const canEditProj = ["hizmet", "etkinlik", "ocakbasi", "diger"].includes(it.type) && can(me, "projeler", "edit");
-  const canAnnounce = can(me, "duyuru", "edit") && it.type !== "aidat";
+  const canAnnounce = can(me, "duyuru", "edit") && it.type !== "aidat" && it.type !== "ozel";
   dlg.innerHTML = `<form method="dialog">
     <div class="row"><span class="tag t-${it.type}">${CAL_TYPES[it.type]}</span><span class="muted">${longDate(it.date)}${it.time ? " · " + esc(it.time) : ""}</span></div>
     <h2>${esc(it.title)}</h2>

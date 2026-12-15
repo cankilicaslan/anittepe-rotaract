@@ -1,8 +1,8 @@
 // Veri katmanı. Aynı arayüzün iki uygulaması var:
 //  - demo: localStorage (yalnızca bu tarayıcı, güvenlik yok, denemek için)
 //  - supabase: gerçek kimlik doğrulama + Postgres RLS (asıl yetki sınırı orada)
-import { CONFIG } from "./config.js?v=202612141225";
-import { can, hasRole, hasAnyRole } from "./roles.js?v=202612141225";
+import { CONFIG } from "./config.js?v=202612151323";
+import { can, hasRole, hasAnyRole } from "./roles.js?v=202612151323";
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
 // Yerel tarih (toISOString UTC verir; Türkiye UTC+3 olduğu için gece 03.00'ten önce bir önceki günü döndürürdü).
@@ -98,6 +98,16 @@ const SEED_PEOPLE = [
   ["Zehra Cansu Taşanlar", "Afet Komitesi Başkanı", [], false, "zehra-cansu-tasanlar"],
   ["Metehan Can Çırak", "Üye", [], false, "metehan-can-cirak"]
 ];
+// Demo: gelecek dönem planı için örnek kayıtlar (gerçek içerik veritabanındadır)
+const demoPlanItems = () => [
+  { kind: "gorev", grp: "Yönetim", title: "Örnek görev: ekip listesini hazırla", data: { link: "#plan" } },
+  { kind: "gorev", grp: "Yönetim", title: "Örnek görev: tanışma toplantısını planla", done: true },
+  { kind: "gorev", grp: "Toplantılar", title: "Örnek görev: toplantı takvimini çıkar", data: { link: "#plan/takvim" } },
+  { kind: "gun", title: "Zafer Bayramı", d1: "2027-08-30" },
+  { kind: "gun", title: "Cumhuriyet Bayramı", d1: "2027-10-29", note: "Örnek fikir: story" },
+  { kind: "fikir", grp: "Çevreyi Koruma ve Destekleme", title: "Örnek fikir: fidan dikimi", note: "Seçilen bölgede fidan dikilir.", data: { ek: ["Bir süre sonra bakım ziyareti yapılır."] } },
+  { kind: "parti", title: "Örnek parti", data: { konseptler: [{ ad: "Örnek konsept", tema: "Yaz akşamı", palet: "Mavi, beyaz, sarı" }], secili: null, mekan: "", oduller: ["En kalabalık kulüp"] } }
+].map((x, i) => ({ id: uid(), grp: null, note: null, d1: null, d2: null, done: false, status: "", data: {}, sort: i + 1, ...x }));
 const DEMO_PASSWORD = "rotaract2430";
 
 function seed() {
@@ -315,6 +325,19 @@ function demoStore() {
     },
     async getPlanNotes() { if (!planner() || !S.planTerm) throw new Error("Bu işlem için yetkiniz yok."); return ((S.planNotes ||= {})[S.planTerm.id]) || ""; },
     async savePlanNotes(text) { if (!planner() || !S.planTerm) throw new Error("Bu işlem için yetkiniz yok."); (S.planNotes ||= {})[S.planTerm.id] = String(text || ""); save(); },
+    async listPlanItems(kind) {
+      if (!planner() || !S.planTerm) throw new Error("Bu işlem için yetkiniz yok.");
+      if (!S.planItems) { S.planItems = demoPlanItems(); save(); }
+      return clone(S.planItems.filter(i => !kind || i.kind === kind)).sort((a, b) => a.sort - b.sort);
+    },
+    async savePlanItem(it) {
+      if (!planner() || !S.planTerm) throw new Error("Bu işlem için yetkiniz yok.");
+      S.planItems ||= demoPlanItems();
+      if (it.id) Object.assign(S.planItems.find(x => x.id === it.id), clone(it));
+      else { it = { grp: null, note: null, d1: null, d2: null, done: false, status: "", data: {}, sort: 9999, ...clone(it), id: uid() }; S.planItems.push(it); }
+      save(); return clone(S.planItems.find(x => x.id === it.id));
+    },
+    async deletePlanItem(id) { if (!planner()) throw new Error("Bu işlem için yetkiniz yok."); S.planItems = (S.planItems || []).filter(x => x.id !== id); save(); },
     async getBoardPlanView() {
       const m = me(); if (!(planner() || (m?.status === "active" && m.past_president))) throw new Error("Bu işlem için yetkiniz yok.");
       return { slots: clone(((S.boardPlans ||= {})[S.planTerm?.id]) || {}) };
@@ -693,6 +716,18 @@ async function supabaseStore() {
     getViewTerm() { return viewTerm; },
     async ensurePlanTerm() { return ok(await sb.rpc("ensure_plan_term")); },
     async getBoardPlanView() { return { slots: ok(await sb.rpc("board_plan_view")) || {} }; },
+    async listPlanItems(kind) {
+      const t = await term(); if (!viewTerm) throw new Error("Önce planlama moduna gir.");
+      let q = sb.from("term_plan_items").select("*").eq("term_id", t.id); if (kind) q = q.eq("kind", kind);
+      return ok(await q.order("sort").order("created_at"));
+    },
+    async savePlanItem(it) {
+      const t = await term(); if (!viewTerm) throw new Error("Önce planlama moduna gir.");
+      const { id, ...rest } = it; rest.updated_at = new Date().toISOString();
+      return id ? ok(await sb.from("term_plan_items").update(rest).eq("id", id).select().single())
+                : ok(await sb.from("term_plan_items").insert({ sort: 9999, ...rest, term_id: t.id }).select().single());
+    },
+    async deletePlanItem(id) { ok(await sb.from("term_plan_items").delete().eq("id", id)); },
     async getPlanNotes() {
       const t = await term(); if (!viewTerm) throw new Error("Önce planlama moduna gir.");
       const d = ok(await sb.from("term_board_plans").select("notes").eq("term_id", t.id).maybeSingle());

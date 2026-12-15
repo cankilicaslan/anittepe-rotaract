@@ -2923,3 +2923,35 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.public_upcoming_meetings(int) from public;
 grant execute on function public.public_upcoming_meetings(int) to anon, authenticated;
+
+-- ============================================================
+-- v62: Gelecek dönem planı: yapılacaklar, özel günler, proje fikirleri, parti planı
+-- Yalnızca planlayıcı (asbaşkan ve site sahibi) okur ve yazar. İçerik depoda tutulmaz.
+-- projects.plan_meta: { end, alt:[{d,e}], ay:"YYYY-MM", soru, parti }
+-- ============================================================
+alter table public.projects add column if not exists plan_meta jsonb;
+create table if not exists public.term_plan_items (
+  id         uuid primary key default gen_random_uuid(),
+  term_id    uuid not null references public.terms(id) on delete cascade,
+  kind       text not null check (kind in ('gorev','gun','fikir','parti')),
+  grp        text,
+  title      text not null check (char_length(title) between 1 and 300),
+  note       text,
+  d1         date,
+  d2         date,
+  done       boolean not null default false,
+  status     text not null default '',
+  data       jsonb not null default '{}'::jsonb,
+  sort       int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.term_plan_items add column if not exists created_at timestamptz not null default now();
+create unique index if not exists term_plan_items_parti_idx on public.term_plan_items (term_id) where kind = 'parti';
+create index if not exists term_plan_items_idx on public.term_plan_items (term_id, kind, sort);
+alter table public.term_plan_items enable row level security;
+drop policy if exists term_plan_items_planner on public.term_plan_items;
+create policy term_plan_items_planner on public.term_plan_items for all to authenticated
+  using (public.is_planner()) with check (public.is_planner());
+revoke all on public.term_plan_items from anon;
+grant select, insert, update, delete on public.term_plan_items to authenticated;

@@ -1,7 +1,7 @@
-import * as BP from "./board-plan.js?v=202612151425";
-import { termPlanViews, metaForDate, dateState } from "./term-plan.js?v=202612151425";
-import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612151425";
-import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612151425";
+import * as BP from "./board-plan.js?v=202612171622";
+import { termPlanViews, metaForDate, dateState } from "./term-plan.js?v=202612171622";
+import { createStore, trDate, guestAsMe, newMemberFee } from "./store.js?v=202612171622";
+import { can, hasRole, ROLE_LABELS, ROLE_GROUPS, panelOwners, hasAnyRole } from "./roles.js?v=202612171622";
 
 const app = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -210,11 +210,41 @@ async function birthdayNotice() {
 /* ---------------------------- Giriş / kayıt ---------------------------- */
 const REM_KEY = "ar-remember-email";
 function remEmail() { try { return localStorage.getItem(REM_KEY) || ""; } catch { return ""; } }
+// Şifre bu cihazda AES-GCM ile şifreli tutulur; anahtar IndexedDB'de, dışa aktarılamaz.
+const REM_PW = "ar-remember-pw";
+function remDb() {
+  return new Promise((res, rej) => { const r = indexedDB.open("ar-remember", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function remKey(create) {
+  const db = await remDb();
+  try {
+    let k = await new Promise((res, rej) => { const q = db.transaction("k").objectStore("k").get("key"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    if (!k && create) {
+      k = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      await new Promise((res, rej) => { const t = db.transaction("k", "readwrite"); t.objectStore("k").put(k, "key"); t.oncomplete = res; t.onerror = () => rej(t.error); });
+    }
+    return k || null;
+  } finally { db.close(); }
+}
+const toB64 = u8 => btoa(String.fromCharCode(...u8));
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function savePw(pw) {
+  const k = await remKey(true), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(pw)));
+  localStorage.setItem(REM_PW, toB64(iv) + "." + toB64(ct));
+}
+async function loadPw() {
+  const v = localStorage.getItem(REM_PW); if (!v) return "";
+  const k = await remKey(false); if (!k) return "";
+  const [iv, ct] = v.split(".").map(fromB64);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, k, ct));
+}
 function rememberLogin(on, email, password) {
-  try { localStorage.removeItem("ar-remember"); if (on) localStorage.setItem(REM_KEY, String(email || "").trim()); else localStorage.removeItem(REM_KEY); } catch {}
-  if (on && "PasswordCredential" in window && navigator.credentials?.store) {
-    try { navigator.credentials.store(new PasswordCredential({ id: String(email || "").trim(), password, name: String(email || "").trim() })).catch(() => {}); } catch {}
-  }
+  try {
+    localStorage.removeItem("ar-remember");
+    if (on) { localStorage.setItem(REM_KEY, String(email || "").trim()); savePw(String(password || "")).catch(() => { try { localStorage.removeItem(REM_PW); } catch {} }); }
+    else { localStorage.removeItem(REM_KEY); localStorage.removeItem(REM_PW); }
+  } catch {}
 }
 function authView(tab = "giris", error = "") {
   const demo = store.mode === "demo";
@@ -271,14 +301,7 @@ function authView(tab = "giris", error = "") {
   if (lf) {
     const re = remEmail();
     if (re && !lf.email.value) lf.email.value = re;
-    // Şifreyi tarayıcının kendi şifre kasası doldurur (sitede düz metin şifre saklanmaz).
-    if (re && "PasswordCredential" in window && navigator.credentials?.get) {
-      navigator.credentials.get({ password: true, mediation: "optional" }).then(c => {
-        if (c && c.type === "password" && document.body.contains(lf) && !lf.password.value) {
-          if (!lf.email.value || lf.email.value === c.id) { lf.email.value = c.id; lf.password.value = c.password; }
-        }
-      }).catch(() => {});
-    }
+    if (re) loadPw().then(p => { if (p && document.body.contains(lf) && !lf.password.value) lf.password.value = p; }).catch(() => {});
   }
   if (lf) lf.onsubmit = async e => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(lf));
@@ -2324,7 +2347,7 @@ async function viewSite(v) {
 async function viewInstagram(v) {
   v.innerHTML = header("Instagram paylaşımı", "Fotoğrafı sürükle, türü seç, bilgileri gir; görsel ve açıklama hazırlansın.") + roBanner("instagram") +
     (store.mode === "demo" ? `<div class="banner info">Demo modunda Instagram'a doğrudan paylaşım ve yapay zekâ kapalı. Görseli indirip açıklamayı kopyalayabilirsin. Gerçek paylaşım için kurulum rehberine bak.</div>` : "") + `<div id="composer"></div>`;
-  const { mountComposer } = await import("./composer.js?v=202612151425");
+  const { mountComposer } = await import("./composer.js?v=202612171622");
   composerInst = mountComposer(document.getElementById("composer"), { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "instagram", "edit") });
 }
 
@@ -2333,7 +2356,7 @@ async function viewInstagram(v) {
 async function viewLetter(v) {
   const id = route[0] || null;
   v.innerHTML = (id ? "" : header("Başkan Mektubu", "İki ayda bir yayımlanan mektubu hazırla, PDF olarak indir ve sitede yayımla.")) + roBanner("mektup") + `<div id="letter"></div>`;
-  const { mountLetterEditor } = await import("./letter-editor.js?v=202612151425");
+  const { mountLetterEditor } = await import("./letter-editor.js?v=202612171622");
   const host = document.getElementById("letter");
   if (!host || !v.isConnected) return;
   letterInst = mountLetterEditor(host, { store, me, toast: (m, k) => toast(esc(m), k === "error" ? "bad" : ""), readOnly: !can(me, "mektup", "edit"), letterId: id });

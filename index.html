@@ -795,7 +795,7 @@ footer.site{padding-top:44px}
       <div class="apply-copy">
         <span class="kicker">Misafir Üye Başvurusu</span>
         <h2>Bir sonraki toplantıya misafir olarak gel</h2>
-        <p class="lead">Üyeliğe ilk adım, toplantılarımızdan birine konuk olarak katılmaktır. Formu doldurup katılmak istediğiniz toplantıyı seçin. Gerisini bize bırakın.</p>
+        <p class="lead">Üyeliğe ilk adım, toplantılarımızdan birine konuk olarak katılmaktır. Formu doldurun, katılabileceğiniz toplantının tarihini size bildirelim.</p>
         <ol class="apply-steps">
           <li><b>Başvurunuzu alıyoruz</b><span>Üyelik komitemiz başvurunuza en kısa sürede yanıt verir.</span></li>
           <li><b>Toplantı bilgilerini paylaşıyoruz</b><span>HybridHub’a ulaşım bilgilerini ve toplantı gündemini e-postayla göndeririz.</span></li>
@@ -813,7 +813,7 @@ footer.site{padding-top:44px}
             <select id="g-status" name="status"><option>Üniversite öğrencisiyim</option><option>Çalışıyorum</option><option>Mezun oldum, iş arıyorum</option><option>Diğer</option></select>
           </label>
           <label class="full"><span class="lbl">Okul ya da meslek <span class="opt">(isteğe bağlı)</span></span><input id="g-school" name="school" autocomplete="organization" placeholder="Örneğin ODTÜ Mimarlık, yazılım geliştirici"></label>
-          <fieldset class="full">
+          <fieldset class="full" id="gDateSet" style="display:none">
             <legend>Hangi toplantıya geleceksin?</legend>
             <div class="date-pick" id="gDates"></div>
           </fieldset>
@@ -1256,6 +1256,9 @@ footer.site{padding-top:44px}
   sizeTimeline();onScroll();
 
   // ---------- Guest application ----------
+  // Toplantı tarihi seçimi şimdilik kapalı; yeniden açmak için true yap.
+  const ASK_DATE=false;
+  if(ASK_DATE)$("#gDateSet").style.display="";
   const DAYS=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
   function renderDates(){
     const sel=+((document.querySelector('input[name="gdate"]:checked')||{}).value||0);
@@ -1287,13 +1290,13 @@ footer.site{padding-top:44px}
     const bad=[["#g-name",!name&&"Adını yazman gerekiyor."],["#g-mail",!/^\S+@\S+\.\S+$/.test(mail)&&"Geçerli bir e-posta adresi yazman gerekiyor."],["#g-tel",$("#g-tel").value.replace(/\D/g,"").length<10&&"Telefon numaranı en az 10 haneli yaz."],["#g-birth",(()=>{const v=$("#g-birth").value;if(!v)return "Doğum tarihini seç.";const y=(Date.now()-new Date(v))/31557600000;return (y<14||y>100)&&"Doğum tarihini kontrol et."})()],["#g-kvkk",!$("#g-kvkk").checked&&"Devam etmek için bilgilerinin kullanımını onaylaman gerekiyor."]].filter(([s,msg])=>fErr($(s),msg)).map(([s])=>$(s));
     if(bad.length){err.hidden=true;bad[0].focus();return}
     err.hidden=true;
-    const m=window._gMeetings[+(document.querySelector('input[name="gdate"]:checked')||{value:0}).value];
-    const _l={"name":"Ad soyad","mail":"E-posta","tel":"Telefon","birth":"Doğum tarihi","status":"Durum","school":"Okul / meslek","source":"Bizi nereden duydu","interest":"İlgi alanları","date":"Gelmek istediği toplantı"};const _b=[[_l.name,name],[_l.mail,mail],[_l.tel,(($("#g-tel")||{}).value||"").trim()],[_l.birth,(v=>v?new Date(v+"T12:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"}):"")((($("#g-birth")||{}).value||""))],[_l.status,(($("#g-status")||{}).value||"").trim()],[_l.school,(($("#g-school")||{}).value||"").trim()],[_l.source,(($("#g-source")||{}).value||"").trim()],[_l.interest,$$("#gInterest button[aria-pressed=true]").map(b=>b.textContent).join(", ")],[_l.date,m.d.toLocaleDateString(document.documentElement.lang,{day:"numeric",month:"long",weekday:"long"})+" ("+m.no+")"]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("\n");
-    const _sent=sendMail("Misafir üye başvurusu"+": "+name,_b,mail,"misafir",{name,lang:"tr",meeting:m.d.getDate()+" "+MONTHS[m.d.getMonth()]+" "+DAYS[m.d.getDay()],meeting_no:String(m.no),time:hm(m.d,'.'),place:m.place||"HybridHub"});
+    const m=ASK_DATE?window._gMeetings[+(document.querySelector('input[name="gdate"]:checked')||{value:0}).value]:null;
+    const _l={"name":"Ad soyad","mail":"E-posta","tel":"Telefon","birth":"Doğum tarihi","status":"Durum","school":"Okul / meslek","source":"Bizi nereden duydu","interest":"İlgi alanları","date":"Gelmek istediği toplantı"};const _b=[[_l.name,name],[_l.mail,mail],[_l.tel,(($("#g-tel")||{}).value||"").trim()],[_l.birth,(v=>v?new Date(v+"T12:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"}):"")((($("#g-birth")||{}).value||""))],[_l.status,(($("#g-status")||{}).value||"").trim()],[_l.school,(($("#g-school")||{}).value||"").trim()],[_l.source,(($("#g-source")||{}).value||"").trim()],[_l.interest,$$("#gInterest button[aria-pressed=true]").map(b=>b.textContent).join(", ")],[_l.date,m&&m.d.toLocaleDateString(document.documentElement.lang,{day:"numeric",month:"long",weekday:"long"})+" ("+m.no+")"]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("\n");
+    const _sent=sendMail("Misafir üye başvurusu"+": "+name,_b,mail,"misafir",{name,lang:"tr",...(m?{meeting:m.d.getDate()+" "+MONTHS[m.d.getMonth()]+" "+DAYS[m.d.getDay()],meeting_no:String(m.no),time:hm(m.d,'.'),place:m.place||"HybridHub"}:{})});
     $("#gfFields").hidden=true;const done=$("#gDone");done.hidden=false;
     const _e=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c]);
     done.innerHTML=`<div class="ok" aria-hidden="true">✓</div><h3>Başvurun alındı, ${_e(name.split(" ")[0])}.</h3>
-      <p>Seni <b>${m.d.getDate()} ${MONTHS[m.d.getMonth()]} ${DAYS[m.d.getDay()]} 19.30</b>'da Hybrid Hub'daki ${m.no}. toplantımızda bekliyoruz. Ayrıntıları ${_e(mail)} adresine göndereceğiz.</p>
+      <p>${m?`Seni <b>${m.d.getDate()} ${MONTHS[m.d.getMonth()]} ${DAYS[m.d.getDay()]} 19.30</b>'da Hybrid Hub'daki ${m.no}. toplantımızda bekliyoruz. Ayrıntıları ${_e(mail)} adresine göndereceğiz.`:`Üyelik komitemiz katılabileceğin toplantının tarihini ${_e(mail)} adresine e-postayla bildirecek.`}</p>
       <p style="font-size:.85rem" id="gNote" role="status">Başvurun gönderiliyor…</p>
       <button class="btn btn-ghost" type="button" id="gAgain" style="justify-self:start">Yeni başvuru</button>`;
     _sent.then(ok=>{const n=$("#gNote");if(n)n.textContent=ok?"Başvurun kulübümüze ulaştı.":"E-posta uygulaman başvurunla açıldı; Gönder'e bastığında bize ulaşır."});

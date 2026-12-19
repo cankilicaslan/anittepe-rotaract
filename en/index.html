@@ -795,7 +795,7 @@ footer.site{padding-top:44px}
       <div class="apply-copy">
         <span class="kicker">Guest application</span>
         <h2>Come to our next meeting as a guest</h2>
-        <p class="lead">Membership starts with coming to a meeting. Fill in the form and pick a meeting; we'll take care of the rest.</p>
+        <p class="lead">Membership starts with coming to a meeting. Fill in the form and we'll let you know which meeting you can join.</p>
         <ol class="apply-steps">
           <li><b>We receive your application</b><span>Our membership committee gets back to you within 2 days.</span></li>
           <li><b>We send you the meeting details</b><span>We email you directions to Hybrid Hub and the agenda.</span></li>
@@ -813,7 +813,7 @@ footer.site{padding-top:44px}
             <select id="g-status" name="status"><option>University student</option><option>Working</option><option>Graduated, looking for work</option><option>Other</option></select>
           </label>
           <label class="full"><span class="lbl">School or profession <span class="opt">(optional)</span></span><input id="g-school" name="school" autocomplete="organization" placeholder="For example METU Architecture, software developer"></label>
-          <fieldset class="full">
+          <fieldset class="full" id="gDateSet" style="display:none">
             <legend>Which meeting will you come to?</legend>
             <div class="date-pick" id="gDates"></div>
           </fieldset>
@@ -1257,6 +1257,9 @@ footer.site{padding-top:44px}
   sizeTimeline();onScroll();
 
   // ---------- Guest application ----------
+  // Toplantı tarihi seçimi şimdilik kapalı; yeniden açmak için true yap.
+  const ASK_DATE=false;
+  if(ASK_DATE)$("#gDateSet").style.display="";
   const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
   function renderDates(){
     const sel=+((document.querySelector('input[name="gdate"]:checked')||{}).value||0);
@@ -1288,13 +1291,13 @@ footer.site{padding-top:44px}
     const bad=[["#g-name",!name&&"Please enter your name."],["#g-mail",!/^\S+@\S+\.\S+$/.test(mail)&&"Please enter a valid email address."],["#g-tel",$("#g-tel").value.replace(/\D/g,"").length<10&&"Please enter a phone number with at least 10 digits."],["#g-birth",(()=>{const v=$("#g-birth").value;if(!v)return "Please select your date of birth.";const y=(Date.now()-new Date(v))/31557600000;return (y<14||y>100)&&"Please check your date of birth."})()],["#g-kvkk",!$("#g-kvkk").checked&&"To continue, please agree to the use of your details."]].filter(([s,msg])=>fErr($(s),msg)).map(([s])=>$(s));
     if(bad.length){err.hidden=true;bad[0].focus();return}
     err.hidden=true;
-    const m=window._gMeetings[+(document.querySelector('input[name="gdate"]:checked')||{value:0}).value];
-    const _l={"name":"Name","mail":"Email","tel":"Phone","birth":"Date of birth","status":"Status","school":"School / job","source":"Heard about us from","interest":"Interests","date":"Meeting they want to attend"};const _b=[[_l.name,name],[_l.mail,mail],[_l.tel,(($("#g-tel")||{}).value||"").trim()],[_l.birth,(v=>v?new Date(v+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"")((($("#g-birth")||{}).value||""))],[_l.status,(($("#g-status")||{}).value||"").trim()],[_l.school,(($("#g-school")||{}).value||"").trim()],[_l.source,(($("#g-source")||{}).value||"").trim()],[_l.interest,$$("#gInterest button[aria-pressed=true]").map(b=>b.textContent).join(", ")],[_l.date,m.d.toLocaleDateString(document.documentElement.lang,{day:"numeric",month:"long",weekday:"long"})+" ("+m.no+")"]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("\n");
-    const _sent=sendMail("Guest application"+": "+name,_b,mail,"misafir",{name,lang:"en",meeting:m.d.getDate()+" "+MONTHS[m.d.getMonth()]+" "+DAYS[m.d.getDay()],meeting_no:String(m.no),time:hm(m.d,':'),place:m.place||"HybridHub"});
+    const m=ASK_DATE?window._gMeetings[+(document.querySelector('input[name="gdate"]:checked')||{value:0}).value]:null;
+    const _l={"name":"Name","mail":"Email","tel":"Phone","birth":"Date of birth","status":"Status","school":"School / job","source":"Heard about us from","interest":"Interests","date":"Meeting they want to attend"};const _b=[[_l.name,name],[_l.mail,mail],[_l.tel,(($("#g-tel")||{}).value||"").trim()],[_l.birth,(v=>v?new Date(v+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"")((($("#g-birth")||{}).value||""))],[_l.status,(($("#g-status")||{}).value||"").trim()],[_l.school,(($("#g-school")||{}).value||"").trim()],[_l.source,(($("#g-source")||{}).value||"").trim()],[_l.interest,$$("#gInterest button[aria-pressed=true]").map(b=>b.textContent).join(", ")],[_l.date,m&&m.d.toLocaleDateString(document.documentElement.lang,{day:"numeric",month:"long",weekday:"long"})+" ("+m.no+")"]].filter(x=>x[1]).map(x=>x[0]+": "+x[1]).join("\n");
+    const _sent=sendMail("Guest application"+": "+name,_b,mail,"misafir",{name,lang:"en",...(m?{meeting:m.d.getDate()+" "+MONTHS[m.d.getMonth()]+" "+DAYS[m.d.getDay()],meeting_no:String(m.no),time:hm(m.d,':'),place:m.place||"HybridHub"}:{})});
     $("#gfFields").hidden=true;const done=$("#gDone");done.hidden=false;
     const _e=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c]);
     done.innerHTML=`<div class="ok" aria-hidden="true">✓</div><h3>Application received, ${_e(name.split(" ")[0])}.</h3>
-      <p>We'll see you at our ${ord(m.no)} meeting at Hybrid Hub on <b>${DAYS[m.d.getDay()]} ${m.d.getDate()} ${MONTHS[m.d.getMonth()]}, 7:30 pm</b>. We'll send the details to ${_e(mail)}.</p>
+      <p>${m?`We'll see you at our ${ord(m.no)} meeting at Hybrid Hub on <b>${DAYS[m.d.getDay()]} ${m.d.getDate()} ${MONTHS[m.d.getMonth()]}, 7:30 pm</b>. We'll send the details to ${_e(mail)}.`:`Our membership committee will email you at ${_e(mail)} with the date of the meeting you can join.`}</p>
       <p style="font-size:.85rem" id="gNote" role="status">Sending your application…</p>
       <button class="btn btn-ghost" type="button" id="gAgain" style="justify-self:start">New application</button>`;
     _sent.then(ok=>{const n=$("#gNote");if(n)n.textContent=ok?"Your application has reached the club.":"Your email app opened with your application; press Send and it reaches us."});

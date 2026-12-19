@@ -93,6 +93,19 @@ const btn = (href: string, label: string) =>
 function confirmMail(kind: string, c: Confirm): { subject: string; html: string; text: string } {
   const first = esc(c.name.split(/\s+/)[0] || c.name);
   const en = c.lang === "en";
+  if (kind === "misafir" && !c.meeting) {
+    // Toplantı tarihi seçilmeden gelen başvuru: tarih sonra e-postayla bildirilir.
+    const subject = en ? "Your application is in – Ankara Anıttepe Rotaract Kulübü" : "Başvurun alındı – Ankara Anıttepe Rotaract Kulübü";
+    const html = shell(en ? `Thanks, ${first}! Your application is in.` : `Teşekkürler ${first}, başvurun alındı!`, (en
+      ? p("We received your guest application to Ankara Anıttepe Rotaract Kulübü. Our membership committee will get back to you soon with the date and details of the meeting you can join.")
+      : p("Ankara Anıttepe Rotaract Kulübü misafir üye başvurun bize ulaştı. Üyelik komitemiz katılabileceğin toplantının tarihi ve ayrıntılarıyla en kısa sürede sana dönüş yapacak.")) +
+      box([[en ? "Meetings" : "Toplantılar", en ? "Every other Thursday, 7:30 pm" : "İki haftada bir perşembe, 19.30"], [en ? "Place" : "Yer", "Hybrid Hub, Ankara"]]) +
+      (en ? p("Have a question in the meantime? Just reply to this email.") : p("Bu arada sorun olursa bu e-postayı yanıtlaman yeterli.")), c.lang);
+    const text = en
+      ? `Thanks, ${c.name}! Your guest application is in. We'll get back to you soon with the date of the meeting you can join.\n\nAnkara Anıttepe Rotaract Kulübü`
+      : `Teşekkürler ${c.name}, misafir üye başvurun alındı. Katılabileceğin toplantının tarihiyle en kısa sürede sana dönüş yapacağız.\n\nAnkara Anıttepe Rotaract Kulübü`;
+    return { subject, html, text };
+  }
   if (kind === "misafir") {
     const hhmm = c.time || (en ? "19:30" : "19.30"), place = c.place && !/^hybrid ?hub$/i.test(c.place) ? c.place : "Hybrid Hub";
     const map = place === "Hybrid Hub" ? MAP : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(place + " Ankara");
